@@ -196,6 +196,16 @@ def test_ui_browser_interaction_end_to_end(tmp_path: Path):
             page.click('[data-detail-tab="html"]')
             assert page.locator("iframe.html-preview[sandbox='']").count() == 1
 
+            # Verify domain-wide view tabs render all domain tables, links, images, and summary
+            page.click('[data-results-view="all-tables"]')
+            assert "Score" in page.inner_text("#domainViewContainer")
+            page.click('[data-results-view="all-links"]')
+            assert f"http://127.0.0.1:{target_port}/sub" in page.inner_text("#domainViewContainer")
+            page.click('[data-results-view="all-images"]')
+            assert "Pixel" in page.inner_text("#domainViewContainer")
+            page.click('[data-results-view="domain-summary"]')
+            assert "127.0.0.1" in page.inner_text("#domainViewContainer")
+
             assert errors == [], f"Unexpected browser console/page errors: {errors}"
             browser.close()
     finally:

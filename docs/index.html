@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>GitHub Cloud Web Scraper UI</title>
+  <title>GitHub Cloud Web Scraper &amp; Results Viewer</title>
   <style>
     :root {
       --bg: #f4f6fb;
@@ -17,6 +17,8 @@
       --primary-soft: #eef2ff;
       --success: #059669;
       --success-soft: #ecfdf5;
+      --warn: #d97706;
+      --warn-soft: #fffbeb;
       --danger: #dc2626;
       --danger-soft: #fef2f2;
       --radius: 12px;
@@ -39,6 +41,9 @@
       justify-content: space-between;
       gap: 12px;
       flex-wrap: wrap;
+      position: sticky;
+      top: 0;
+      z-index: 20;
     }
     .brand { display: flex; align-items: center; gap: 12px; }
     .brand-icon {
@@ -48,19 +53,19 @@
     }
     .brand h1 { margin: 0; font-size: 18px; }
     .brand p { margin: 0; font-size: 12.5px; color: var(--muted); }
-    .container {
-      max-width: 980px;
-      margin: 24px auto;
-      padding: 0 20px 48px;
-      display: grid;
-      gap: 18px;
+    .nav-tabs {
+      display: flex; gap: 8px; background: var(--surface-alt);
+      padding: 4px; border-radius: 10px; border: 1px solid var(--border);
     }
+    .nav-tab {
+      border: none; background: transparent; color: var(--muted);
+      font-weight: 600; font-size: 13px; padding: 8px 14px; border-radius: 8px; cursor: pointer;
+    }
+    .nav-tab.active { background: var(--surface); color: var(--primary); box-shadow: 0 1px 2px rgba(15,23,42,0.08); }
+    .container { max-width: 1120px; margin: 24px auto; padding: 0 20px 48px; display: grid; gap: 18px; }
     .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      box-shadow: var(--shadow);
-      padding: 20px 22px;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); box-shadow: var(--shadow); padding: 20px 22px;
     }
     .card h2 { margin: 0 0 6px; font-size: 16px; }
     .hint { margin: 0 0 14px; font-size: 13px; color: var(--muted); }
@@ -75,6 +80,12 @@
     input:focus, select:focus, textarea:focus {
       outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.14);
     }
+    .preset-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; align-items: center; }
+    .preset-pill {
+      border: 1px solid var(--border); background: var(--surface-alt); color: var(--text);
+      font-size: 12.5px; font-weight: 600; padding: 6px 12px; border-radius: 999px; cursor: pointer;
+    }
+    .preset-pill.active, .preset-pill:hover { background: var(--primary-soft); border-color: #c7d2fe; color: var(--primary); }
     .checks { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 12px; }
     .check-item { display: flex; align-items: center; gap: 8px; font-size: 13.5px; cursor: pointer; }
     .check-item input { accent-color: var(--primary); width: 16px; height: 16px; }
@@ -86,18 +97,32 @@
     }
     button.btn-primary { background: var(--primary); border-color: var(--primary); color: #fff; }
     button.btn-primary:hover { background: var(--primary-hover); }
-    .banner {
-      margin-top: 12px; padding: 11px 14px; border-radius: 9px; font-size: 13.5px;
-    }
+    .banner { margin-top: 12px; padding: 11px 14px; border-radius: 9px; font-size: 13.5px; }
     .banner-success { background: var(--success-soft); border: 1px solid #a7f3d0; color: #065f46; }
+    .banner-warn { background: var(--warn-soft); border: 1px solid #fde68a; color: #78350f; }
     .banner-error { background: var(--danger-soft); border: 1px solid #fecaca; color: #991b1b; }
-    .hidden { display: none; }
+    .hidden { display: none !important; }
+    .dropzone {
+      border: 2px dashed #c7d2fe; background: var(--primary-soft); border-radius: 12px;
+      padding: 28px 16px; text-align: center; cursor: pointer; color: #312e81;
+    }
+    .data-table-wrap { overflow-x: auto; max-height: 440px; border: 1px solid var(--border); border-radius: 8px; }
     table { width: 100%; border-collapse: collapse; font-size: 13px; }
-    th, td { padding: 9px 10px; border-bottom: 1px solid var(--border); text-align: left; }
-    th { background: var(--surface-alt); font-weight: 600; }
+    th, td { padding: 9px 10px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; word-break: break-word; }
+    th { background: var(--surface-alt); font-weight: 600; position: sticky; top: 0; }
     .badge {
       display: inline-block; padding: 2px 8px; border-radius: 999px;
       background: var(--primary-soft); color: var(--primary); font-size: 11.5px; font-weight: 600;
+    }
+    .explorer { display: grid; grid-template-columns: 310px 1fr; gap: 16px; margin-top: 14px; }
+    @media (max-width: 860px) { .explorer { grid-template-columns: 1fr; } }
+    .page-list { border: 1px solid var(--border); border-radius: 10px; max-height: 500px; overflow-y: auto; background: var(--surface-alt); }
+    .page-item { padding: 10px 12px; border-bottom: 1px solid var(--border); cursor: pointer; }
+    .page-item.active { background: var(--primary-soft); border-left: 3px solid var(--primary); }
+    .detail-pane { border: 1px solid var(--border); border-radius: 10px; padding: 14px; background: var(--surface); min-width: 0; }
+    .text-viewer {
+      background: var(--surface-alt); border: 1px solid var(--border); border-radius: 8px;
+      padding: 12px; white-space: pre-wrap; max-height: 360px; overflow-y: auto; font-size: 13.5px;
     }
     code { background: var(--surface-alt); padding: 2px 6px; border-radius: 5px; font-size: 12.5px; }
   </style>
@@ -108,16 +133,20 @@
       <div class="brand-icon">W</div>
       <div>
         <h1>GitHub Cloud Web Scraper</h1>
-        <p>Easy browser interface for launching automated Playwright scrapes on GitHub Actions</p>
+        <p>Launch automated full-domain Playwright scrapes &amp; inspect downloaded results</p>
       </div>
+    </div>
+    <div class="nav-tabs">
+      <button class="nav-tab active" data-doc-tab="cloud" type="button">Launch Cloud Scrape</button>
+      <button class="nav-tab" data-doc-tab="viewer" type="button">Explore Results (results.json)</button>
     </div>
     <a href="https://github.com/CodeCraftSolution006/web-scrape" target="_blank" rel="noopener noreferrer" style="font-size:13px; color:var(--primary); font-weight:600; text-decoration:none;">View Repository &rarr;</a>
   </header>
 
-  <main class="container">
+  <main id="panel-cloud" class="container">
     <section class="card">
       <h2>1. Connect Your GitHub Repository</h2>
-      <p class="hint">Your token stays strictly in browser memory for this page session and is only sent directly to GitHub's official REST API.</p>
+      <p class="hint">Your token stays strictly in browser memory for this session and is only sent to GitHub's official REST API.</p>
       <div class="grid-2">
         <div>
           <label class="field-label" for="repoInput">GitHub Repository (owner/repo)</label>
@@ -131,16 +160,23 @@
     </section>
 
     <section class="card">
-      <h2>2. Website URLs &amp; Scraping Settings</h2>
+      <h2>2. Website URLs &amp; Domain Scraping Settings</h2>
       <p class="hint">Enter one or more website URLs below (leave empty to use <code>urls.txt</code> from the repository).</p>
       <label class="field-label" for="urlsInput">Target Website URL(s)</label>
-      <textarea id="urlsInput" placeholder="https://example.com&#10;https://example.org/docs"></textarea>
+      <textarea id="urlsInput" placeholder="https://quotes.toscrape.com/&#10;https://example.com"></textarea>
 
-      <div class="grid-3" style="margin-top:14px;">
+      <div class="preset-row" style="margin-top:12px;">
+        <span style="font-size:12.5px; color:var(--muted); font-weight:600;">Presets:</span>
+        <button class="preset-pill" data-cloud-preset="quick" type="button">Quick (15 pages)</button>
+        <button class="preset-pill active" data-cloud-preset="standard" type="button">Standard Domain (100 pages)</button>
+        <button class="preset-pill" data-cloud-preset="full" type="button">Full Domain (1,000 pages)</button>
+      </div>
+
+      <div class="grid-3">
         <div>
           <label class="field-label" for="strategyInput">Extraction Strategy</label>
           <select id="strategyInput">
-            <option value="deep" selected>Deep Scrape (Extract everything + internal pages)</option>
+            <option value="deep" selected>Deep Domain Scrape (All pages + all data)</option>
             <option value="single">Target Pages + Pagination Only</option>
           </select>
         </div>
@@ -174,6 +210,7 @@
       </div>
 
       <div class="checks">
+        <label class="check-item"><input id="sitemapCheck" type="checkbox" checked /> Discover all domain pages via sitemap.xml</label>
         <label class="check-item"><input id="robotsCheck" type="checkbox" checked /> Respect robots.txt (skips sites that disallow bots)</label>
         <label class="check-item"><input id="htmlCheck" type="checkbox" checked /> Save HTML</label>
         <label class="check-item"><input id="shotsCheck" type="checkbox" checked /> Save Screenshots</label>
@@ -190,20 +227,37 @@
 
     <section class="card">
       <h2>3. Cloud Runs &amp; Downloadable Results</h2>
-      <p class="hint">Click <strong>Open Run &amp; Artifacts</strong> on a completed job to download CSV, JSON, HTML, and PNG screenshots.</p>
+      <p class="hint">Open a finished run to download the artifact zip, then drop <code>results.json</code> into the <strong>Explore Results</strong> tab above.</p>
       <div id="runsList">Click <strong>Refresh Runs</strong> to load workflow history.</div>
-    </section>
-
-    <section class="card">
-      <h2>Prefer Running Locally?</h2>
-      <p class="hint" style="margin-bottom:0;">
-        Clone the repository, install dependencies (<code>pip install -r requirements.txt && playwright install chromium</code>), and run <code>python app.py</code> (or double-click <code>Start Scraper UI.bat</code> on Windows) to use the full local dashboard with live text, table, link, image, and screenshot previews.
-      </p>
     </section>
   </main>
 
+  <section id="panel-viewer" class="container hidden">
+    <div class="card">
+      <h2>Explore Any Downloaded <code>results.json</code></h2>
+      <p class="hint">Open a <code>results.json</code> file from GitHub Actions or local scraping to browse every page, table, link, image, and warning cleanly in your browser.</p>
+      <label class="dropzone" for="jsonFileInput">
+        <strong>Click to choose <code>results.json</code></strong> (or drag &amp; drop it here)
+        <input id="jsonFileInput" type="file" accept=".json,application/json" style="display:none;" />
+      </label>
+      <div id="viewerBanner" class="hidden banner"></div>
+      <div id="viewerContent" class="hidden" style="margin-top:16px;">
+        <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:10px;">
+          <input id="viewerSearch" type="text" placeholder="Search pages by title, URL, or text..." style="max-width:380px;" />
+          <span id="viewerStats" class="hint" style="margin:0;"></span>
+        </div>
+        <div id="viewerIssues" class="hidden" style="margin-bottom:14px;"></div>
+        <div class="explorer">
+          <div id="viewerPageList" class="page-list"></div>
+          <div id="viewerDetail" class="detail-pane"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <script>
     const $ = (id) => document.getElementById(id);
+    const viewerState = { pages: [], issues: [], selected: 0 };
 
     function escapeHtml(str) {
       return String(str ?? "")
@@ -213,6 +267,27 @@
         .replace(/"/g, "&quot;")
         .replace(/'/g, "&#39;");
     }
+
+    document.querySelectorAll("[data-doc-tab]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("[data-doc-tab]").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        const tab = btn.getAttribute("data-doc-tab");
+        $("panel-cloud").classList.toggle("hidden", tab !== "cloud");
+        $("panel-viewer").classList.toggle("hidden", tab !== "viewer");
+      });
+    });
+
+    const CLOUD_PRESETS = { quick: [15, 2], standard: [100, 3], full: [1000, 5] };
+    document.querySelectorAll("[data-cloud-preset]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const [pages, depth] = CLOUD_PRESETS[btn.getAttribute("data-cloud-preset")] || [100, 3];
+        document.querySelectorAll("[data-cloud-preset]").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        $("maxPagesInput").value = String(pages);
+        $("maxDepthInput").value = String(depth);
+      });
+    });
 
     function showMsg(kind, text) {
       const el = $("statusBanner");
@@ -250,12 +325,7 @@
               </tr>`
           )
           .join("");
-        box.innerHTML = `
-          <table>
-            <thead><tr><th>Run</th><th>Trigger</th><th>Status</th><th>Started</th><th>Downloads</th></tr></thead>
-            <tbody>${rows}</tbody>
-          </table>
-        `;
+        box.innerHTML = `<div class="data-table-wrap"><table><thead><tr><th>Run</th><th>Trigger</th><th>Status</th><th>Started</th><th>Downloads</th></tr></thead><tbody>${rows}</tbody></table></div>`;
       } catch (err) {
         box.innerHTML = `<div class="banner banner-error">${escapeHtml(err.message)}</div>`;
       }
@@ -272,12 +342,7 @@
         return;
       }
 
-      const rawUrls = $("urlsInput").value
-        .split(/[\s,]+/)
-        .map((s) => s.trim())
-        .filter(Boolean)
-        .join(" ");
-
+      const rawUrls = $("urlsInput").value.split(/[\s,]+/).map((s) => s.trim()).filter(Boolean).join(" ");
       try {
         const res = await fetch(`https://api.github.com/repos/${repo}/actions/workflows/scraper.yml/dispatches`, {
           method: "POST",
@@ -293,6 +358,7 @@
               strategy: $("strategyInput").value,
               max_pages: String($("maxPagesInput").value || "100"),
               max_depth: String($("maxDepthInput").value || "3"),
+              discover_sitemap: $("sitemapCheck").checked,
               pagination_mode: $("paginationInput").value,
               next_selector: $("nextSelectorInput").value.trim(),
               respect_robots: $("robotsCheck").checked,
@@ -313,6 +379,120 @@
         showMsg("error", err.message);
       }
     });
+
+    // Offline results.json viewer
+    function renderViewer() {
+      const q = $("viewerSearch").value.trim().toLowerCase();
+      const filtered = viewerState.pages.filter((p) => {
+        if (!q) return true;
+        return (
+          (p.title || "").toLowerCase().includes(q) ||
+          (p.url || "").toLowerCase().includes(q) ||
+          (p.text || "").toLowerCase().includes(q)
+        );
+      });
+      $("viewerStats").textContent = `${filtered.length} of ${viewerState.pages.length} page(s)`;
+
+      const issuesBox = $("viewerIssues");
+      if (viewerState.issues.length) {
+        issuesBox.classList.remove("hidden");
+        issuesBox.innerHTML = `
+          <div class="banner banner-warn" style="margin-bottom:8px;">
+            <strong>${viewerState.issues.length} URL(s) skipped, blocked, or errored</strong>
+          </div>
+          <div class="data-table-wrap">
+            <table>
+              <thead><tr><th>Status</th><th>URL</th><th>Reason</th></tr></thead>
+              <tbody>${viewerState.issues.map((i) => `<tr><td><span class="badge">${escapeHtml(i.status)}</span></td><td>${escapeHtml(i.url)}</td><td>${escapeHtml(i.reason)}</td></tr>`).join("")}</tbody>
+            </table>
+          </div>`;
+      } else {
+        issuesBox.classList.add("hidden");
+      }
+
+      if (!filtered.length) {
+        $("viewerPageList").innerHTML = `<div style="padding:18px; color:var(--muted);">No pages to display.</div>`;
+        $("viewerDetail").innerHTML = `<div style="padding:18px; color:var(--muted);">Select a page to inspect its data.</div>`;
+        return;
+      }
+
+      if (viewerState.selected >= filtered.length) viewerState.selected = 0;
+      $("viewerPageList").innerHTML = filtered
+        .map(
+          (p, i) => `
+            <div class="page-item ${i === viewerState.selected ? "active" : ""}" data-vp="${i}">
+              <div style="font-weight:600; font-size:13.5px;">${escapeHtml(p.title || "(Untitled)")}</div>
+              <div style="font-size:12px; color:var(--muted); word-break:break-all;">${escapeHtml(p.url)}</div>
+            </div>`
+        )
+        .join("");
+
+      $("viewerPageList").querySelectorAll("[data-vp]").forEach((el) => {
+        el.addEventListener("click", () => {
+          viewerState.selected = Number(el.getAttribute("data-vp"));
+          renderViewer();
+        });
+      });
+
+      const pg = filtered[viewerState.selected];
+      const tablesHtml = (pg.tables || [])
+        .map(
+          (t, i) => `
+            <div style="margin-top:12px;">
+              <strong>Table ${i + 1}${t.caption ? `: ${escapeHtml(t.caption)}` : ""}</strong>
+              <div class="data-table-wrap" style="margin-top:6px;">
+                <table>
+                  ${(t.headers || []).length ? `<thead><tr>${t.headers.map((h) => `<th>${escapeHtml(h)}</th>`).join("")}</tr></thead>` : ""}
+                  <tbody>${(t.rows || []).map((r) => `<tr>${r.map((c) => `<td>${escapeHtml(c)}</td>`).join("")}</tr>`).join("")}</tbody>
+                </table>
+              </div>
+            </div>`
+        )
+        .join("");
+
+      $("viewerDetail").innerHTML = `
+        <h3 style="margin:0 0 4px;">${escapeHtml(pg.title || "(Untitled)")}</h3>
+        <div style="margin-bottom:10px;"><a href="${escapeHtml(pg.final_url || pg.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(pg.final_url || pg.url)}</a></div>
+        <div style="font-size:12.5px; color:var(--muted); margin-bottom:10px;">
+          Words: ${pg.word_count || 0} | Links: ${(pg.links || []).length} | Images: ${(pg.images || []).length} | Tables: ${(pg.tables || []).length}
+        </div>
+        <div class="text-viewer">${escapeHtml(pg.text || "")}</div>
+        ${tablesHtml}
+      `;
+    }
+
+    function loadJsonFile(file) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result || "{}"));
+          viewerState.pages = parsed.pages || [];
+          viewerState.issues = parsed.issues || [];
+          viewerState.selected = 0;
+          $("viewerBanner").className = "banner banner-success";
+          $("viewerBanner").textContent = `Loaded ${viewerState.pages.length} page(s) from ${file.name}.`;
+          $("viewerBanner").classList.remove("hidden");
+          $("viewerContent").classList.remove("hidden");
+          renderViewer();
+        } catch (err) {
+          $("viewerBanner").className = "banner banner-error";
+          $("viewerBanner").textContent = `Invalid JSON file: ${err.message}`;
+          $("viewerBanner").classList.remove("hidden");
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    $("jsonFileInput").addEventListener("change", (e) => {
+      if (e.target.files?.[0]) loadJsonFile(e.target.files[0]);
+    });
+    const dropzone = document.querySelector(".dropzone");
+    dropzone.addEventListener("dragover", (e) => { e.preventDefault(); });
+    dropzone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      if (e.dataTransfer?.files?.[0]) loadJsonFile(e.dataTransfer.files[0]);
+    });
+    $("viewerSearch").addEventListener("input", renderViewer);
 
     loadRuns();
   </script>

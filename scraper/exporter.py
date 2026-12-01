@@ -274,6 +274,58 @@ def _build_summary_markdown(summary: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
+def _build_domain_overview(records: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    by_host: dict[str, dict[str, Any]] = {}
+    for rec in records:
+        url = rec.get("final_url") or rec.get("url") or ""
+        host = (urlsplit(url).hostname or "unknown").lower()
+        entry = by_host.setdefault(
+            host,
+            {
+                "domain": host,
+                "pages_count": 0,
+                "total_words": 0,
+                "total_tables": 0,
+                "total_lists": 0,
+                "total_definition_lists": 0,
+                "_internal_links": set(),
+                "_external_links": set(),
+                "_images": set(),
+            },
+        )
+        entry["pages_count"] += 1
+        entry["total_words"] += int(rec.get("word_count", 0))
+        entry["total_tables"] += len(rec.get("tables", []))
+        entry["total_lists"] += len(rec.get("lists", []))
+        entry["total_definition_lists"] += len(rec.get("definition_lists", []))
+        for link in rec.get("internal_links", []):
+            entry["_internal_links"].add(link)
+        for link in rec.get("external_links", []):
+            entry["_external_links"].add(link)
+        for img in rec.get("images", []):
+            src = img.get("src")
+            if src:
+                entry["_images"].add(src)
+
+    overview: list[dict[str, Any]] = []
+    for host in sorted(by_host):
+        item = by_host[host]
+        overview.append(
+            {
+                "domain": item["domain"],
+                "pages_count": item["pages_count"],
+                "total_words": item["total_words"],
+                "total_tables": item["total_tables"],
+                "total_lists": item["total_lists"],
+                "total_definition_lists": item["total_definition_lists"],
+                "unique_internal_links": len(item["_internal_links"]),
+                "unique_external_links": len(item["_external_links"]),
+                "unique_images": len(item["_images"]),
+            }
+        )
+    return overview
+
+
 def export_all(
     output_dir: Path,
     state: CrawlState,
@@ -284,6 +336,7 @@ def export_all(
     """Export JSON, CSVs, summary JSON, and summary Markdown from current state."""
     records = load_page_records(state.pages_jsonl_path)
     generated_at = datetime.now(timezone.utc).isoformat()
+    domain_overview = _build_domain_overview(records)
 
     results_payload = {
         "metadata": {
@@ -295,6 +348,7 @@ def export_all(
             "total_pages": len(records),
             "stats": state.stats,
         },
+        "domain_overview": domain_overview,
         "issues": state.issues,
         "pages": records,
     }
@@ -318,6 +372,7 @@ def export_all(
         "pending_queue_count": len(state.queue),
         "total_exported_records": len(records),
         "elapsed_seconds": round(elapsed_seconds, 2),
+        "domain_overview": domain_overview,
         "stats": state.stats,
         "issues": state.issues,
     }

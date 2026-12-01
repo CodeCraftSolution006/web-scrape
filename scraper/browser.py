@@ -187,6 +187,8 @@ class BrowserManager:
         self._context = self._browser.new_context(
             user_agent=self.user_agent,
             viewport={"width": self.viewport_width, "height": self.viewport_height},
+            locale="en-US",
+            extra_http_headers={"Accept-Language": "en-US,en;q=0.9"},
             ignore_https_errors=False,
         )
         self._pages_since_recycle = 0
@@ -234,6 +236,14 @@ class BrowserManager:
                 page.wait_for_load_state("networkidle", timeout=self.network_idle_timeout_ms)
             except PlaywrightTimeoutError:
                 logger.debug("Network idle wait timed out; continuing with rendered DOM.")
+
+        try:
+            page.wait_for_function(
+                "() => document.body && document.body.innerText && document.body.innerText.trim().length > 0",
+                timeout=min(self.network_idle_timeout_ms or 2000, 3000),
+            )
+        except Exception:
+            pass
 
         if wait_selector:
             try:

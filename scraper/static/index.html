@@ -48,12 +48,7 @@
       z-index: 20;
     }
 
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-
+    .brand { display: flex; align-items: center; gap: 12px; }
     .brand-icon {
       width: 38px;
       height: 38px;
@@ -65,19 +60,8 @@
       font-weight: 700;
       font-size: 18px;
     }
-
-    .brand h1 {
-      margin: 0;
-      font-size: 18px;
-      font-weight: 700;
-      letter-spacing: -0.01em;
-    }
-
-    .brand p {
-      margin: 0;
-      font-size: 12px;
-      color: var(--muted);
-    }
+    .brand h1 { margin: 0; font-size: 18px; font-weight: 700; letter-spacing: -0.01em; }
+    .brand p { margin: 0; font-size: 12px; color: var(--muted); }
 
     .nav-tabs {
       display: flex;
@@ -87,7 +71,6 @@
       border-radius: 10px;
       border: 1px solid var(--border);
     }
-
     .nav-tab {
       border: none;
       background: transparent;
@@ -99,7 +82,6 @@
       cursor: pointer;
       transition: all 0.15s ease;
     }
-
     .nav-tab.active {
       background: var(--surface);
       color: var(--primary);
@@ -118,23 +100,17 @@
       border: 1px solid var(--border);
       color: var(--muted);
     }
-
     .status-pill.running { background: var(--primary-soft); color: var(--primary); border-color: #c7d2fe; }
     .status-pill.done { background: var(--success-soft); color: var(--success); border-color: #a7f3d0; }
     .status-pill.warn { background: var(--warn-soft); color: var(--warn); border-color: #fde68a; }
     .status-pill.error { background: var(--danger-soft); color: var(--danger); border-color: #fecaca; }
 
-    .dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: currentColor;
-    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
     .status-pill.running .dot { animation: pulse 1.1s infinite ease-in-out; }
     @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
 
     .container {
-      max-width: 1280px;
+      max-width: 1300px;
       margin: 24px auto;
       padding: 0 20px 48px;
       display: grid;
@@ -180,11 +156,7 @@
       font-weight: 700;
     }
 
-    .hint {
-      margin: 4px 0 0;
-      font-size: 13px;
-      color: var(--muted);
-    }
+    .hint { margin: 4px 0 0; font-size: 13px; color: var(--muted); }
 
     textarea, input[type="text"], input[type="number"], input[type="password"], select {
       width: 100%;
@@ -197,27 +169,19 @@
       background: var(--surface);
       transition: border-color 0.15s ease, box-shadow 0.15s ease;
     }
-
     textarea:focus, input:focus, select:focus {
       outline: none;
       border-color: var(--primary);
       box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.14);
     }
-
     textarea {
-      min-height: 92px;
+      min-height: 88px;
       resize: vertical;
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
       font-size: 13px;
     }
 
-    label.field-label {
-      display: block;
-      font-size: 13px;
-      font-weight: 600;
-      margin-bottom: 6px;
-      color: var(--text);
-    }
+    label.field-label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
 
     .strategy-grid {
       display: grid;
@@ -225,7 +189,6 @@
       gap: 12px;
       margin-bottom: 16px;
     }
-
     .strategy-card {
       border: 2px solid var(--border);
       border-radius: 10px;
@@ -237,81 +200,54 @@
       gap: 12px;
       align-items: flex-start;
     }
-
     .strategy-card:hover { border-color: #cbd5e1; }
-    .strategy-card.selected {
-      border-color: var(--primary);
-      background: var(--primary-soft);
-    }
+    .strategy-card.selected { border-color: var(--primary); background: var(--primary-soft); }
     .strategy-card input { margin-top: 3px; accent-color: var(--primary); }
     .strategy-card strong { display: block; font-size: 14px; margin-bottom: 2px; }
     .strategy-card span { font-size: 12.5px; color: var(--muted); }
 
-    .grid-3 {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-      gap: 14px;
-    }
-
-    .grid-2 {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-      gap: 14px;
-    }
-
-    .checkbox-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-      gap: 10px;
-      margin-top: 12px;
-    }
-
-    .check-item {
+    .preset-row {
       display: flex;
-      align-items: center;
       gap: 8px;
-      font-size: 13.5px;
-      cursor: pointer;
-      user-select: none;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+      align-items: center;
     }
+    .preset-pill {
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--text);
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .preset-pill:hover, .preset-pill.active {
+      background: var(--primary-soft);
+      border-color: #c7d2fe;
+      color: var(--primary);
+    }
+
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+    .checkbox-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; margin-top: 12px; }
+    .check-item { display: flex; align-items: center; gap: 8px; font-size: 13.5px; cursor: pointer; user-select: none; }
     .check-item input { accent-color: var(--primary); width: 16px; height: 16px; }
 
-    details.advanced {
-      margin-top: 14px;
-      border-top: 1px dashed var(--border);
-      padding-top: 12px;
-    }
+    details.advanced { margin-top: 14px; border-top: 1px dashed var(--border); padding-top: 12px; }
+    details.advanced summary { cursor: pointer; font-size: 13.5px; font-weight: 600; color: var(--primary); user-select: none; }
+    .advanced-body { margin-top: 14px; display: grid; gap: 12px; }
 
-    details.advanced summary {
-      cursor: pointer;
-      font-size: 13.5px;
-      font-weight: 600;
-      color: var(--primary);
-      user-select: none;
-    }
-
-    .advanced-body {
-      margin-top: 14px;
-      display: grid;
-      gap: 12px;
-    }
-
-    .btn-row {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
-      margin-top: 16px;
-    }
-
-    button.btn {
+    .btn-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+    button.btn, a.btn {
       border: 1px solid var(--border);
       background: var(--surface);
       color: var(--text);
       font-family: inherit;
       font-size: 13.5px;
       font-weight: 600;
-      padding: 10px 16px;
+      padding: 9px 15px;
       border-radius: 9px;
       cursor: pointer;
       display: inline-flex;
@@ -320,40 +256,14 @@
       transition: all 0.15s ease;
       text-decoration: none;
     }
-
     button.btn:hover:not(:disabled), a.btn:hover { background: var(--surface-alt); }
     button.btn:disabled { opacity: 0.55; cursor: not-allowed; }
-    button.btn-primary {
-      background: var(--primary);
-      border-color: var(--primary);
-      color: #fff;
-    }
+    button.btn-primary { background: var(--primary); border-color: var(--primary); color: #fff; }
     button.btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
-    button.btn-danger {
-      background: var(--danger);
-      border-color: var(--danger);
-      color: #fff;
-    }
+    button.btn-danger { background: var(--danger); border-color: var(--danger); color: #fff; }
     button.btn-danger:hover:not(:disabled) { background: #b91c1c; }
     button.btn-sm, a.btn-sm { padding: 6px 11px; font-size: 12.5px; border-radius: 7px; }
-    a.btn {
-      border: 1px solid var(--border);
-      background: var(--surface);
-      color: var(--text);
-      font-size: 13px;
-      font-weight: 600;
-      padding: 7px 12px;
-      border-radius: 8px;
-      text-decoration: none;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-    }
-    a.btn-primary-soft {
-      background: var(--primary-soft);
-      color: var(--primary);
-      border-color: #c7d2fe;
-    }
+    a.btn-primary-soft { background: var(--primary-soft); color: var(--primary); border-color: #c7d2fe; }
 
     .banner {
       padding: 12px 14px;
@@ -371,23 +281,13 @@
     .banner-error { background: var(--danger-soft); border: 1px solid #fecaca; color: #991b1b; }
     .banner-success { background: var(--success-soft); border: 1px solid #a7f3d0; color: #065f46; }
 
-    .metrics-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-      gap: 10px;
-    }
-
-    .metric {
-      background: var(--surface-alt);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 12px 14px;
-    }
+    .metrics-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+    .metric { background: var(--surface-alt); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
     .metric-label { font-size: 12px; color: var(--muted); font-weight: 600; }
     .metric-value { font-size: 22px; font-weight: 700; margin-top: 2px; }
 
     .log-box {
-      margin-top: 12px;
+      margin-top: 10px;
       background: #0f172a;
       color: #e2e8f0;
       border-radius: 9px;
@@ -399,45 +299,48 @@
       white-space: pre-wrap;
     }
 
-    .explorer {
-      display: grid;
-      grid-template-columns: 330px 1fr;
-      gap: 16px;
-      min-height: 440px;
+    .view-tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 12px;
+      margin-bottom: 14px;
+    }
+    .view-tab {
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 7px 13px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .view-tab.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
     }
 
-    @media (max-width: 900px) {
-      .explorer { grid-template-columns: 1fr; }
-    }
+    .explorer { display: grid; grid-template-columns: 330px 1fr; gap: 16px; min-height: 440px; }
+    @media (max-width: 900px) { .explorer { grid-template-columns: 1fr; } }
 
     .page-list {
       border: 1px solid var(--border);
       border-radius: 10px;
       overflow-y: auto;
-      max-height: 540px;
+      max-height: 560px;
       background: var(--surface-alt);
     }
-
-    .page-item {
-      padding: 11px 13px;
-      border-bottom: 1px solid var(--border);
-      cursor: pointer;
-      transition: background 0.12s ease;
-    }
+    .page-item { padding: 11px 13px; border-bottom: 1px solid var(--border); cursor: pointer; transition: background 0.12s ease; }
     .page-item:last-child { border-bottom: none; }
     .page-item:hover { background: #f1f5f9; }
     .page-item.active { background: var(--primary-soft); border-left: 3px solid var(--primary); }
     .page-item-title { font-weight: 600; font-size: 13.5px; margin-bottom: 2px; word-break: break-word; }
     .page-item-url { font-size: 12px; color: var(--muted); word-break: break-all; }
     .page-item-badges { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
-    .badge {
-      font-size: 11px;
-      font-weight: 600;
-      padding: 2px 7px;
-      border-radius: 999px;
-      background: #e2e8f0;
-      color: #334155;
-    }
+    .badge { font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 999px; background: #e2e8f0; color: #334155; }
 
     .detail-pane {
       border: 1px solid var(--border);
@@ -450,29 +353,18 @@
       min-width: 0;
     }
 
-    .subtabs {
-      display: flex;
-      gap: 6px;
-      border-bottom: 1px solid var(--border);
-      padding-bottom: 10px;
-      flex-wrap: wrap;
-    }
-
+    .subtabs { display: flex; gap: 6px; border-bottom: 1px solid var(--border); padding-bottom: 10px; flex-wrap: wrap; }
     .subtab {
       border: 1px solid transparent;
       background: transparent;
-      padding: 6px 12px;
+      padding: 6px 11px;
       border-radius: 7px;
       font-size: 13px;
       font-weight: 600;
       color: var(--muted);
       cursor: pointer;
     }
-    .subtab.active {
-      background: var(--primary-soft);
-      color: var(--primary);
-      border-color: #c7d2fe;
-    }
+    .subtab.active { background: var(--primary-soft); color: var(--primary); border-color: #c7d2fe; }
 
     .text-viewer {
       background: var(--surface-alt);
@@ -480,23 +372,13 @@
       border-radius: 8px;
       padding: 12px 14px;
       white-space: pre-wrap;
-      max-height: 360px;
+      max-height: 380px;
       overflow-y: auto;
       font-size: 13.5px;
     }
 
-    .data-table-wrap {
-      overflow-x: auto;
-      max-height: 400px;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-    }
-
-    table.data-table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 13px;
-    }
+    .data-table-wrap { overflow-x: auto; max-height: 440px; border: 1px solid var(--border); border-radius: 8px; }
+    table.data-table { width: 100%; border-collapse: collapse; font-size: 13px; }
     table.data-table th, table.data-table td {
       padding: 8px 10px;
       border-bottom: 1px solid var(--border);
@@ -504,25 +386,10 @@
       vertical-align: top;
       word-break: break-word;
     }
-    table.data-table th {
-      background: var(--surface-alt);
-      font-weight: 600;
-      position: sticky;
-      top: 0;
-    }
+    table.data-table th { background: var(--surface-alt); font-weight: 600; position: sticky; top: 0; }
 
-    .image-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-      gap: 12px;
-    }
-    .image-card {
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 8px;
-      background: var(--surface-alt);
-      font-size: 12px;
-    }
+    .image-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; }
+    .image-card { border: 1px solid var(--border); border-radius: 8px; padding: 8px; background: var(--surface-alt); font-size: 12px; }
     .image-card img {
       width: 100%;
       height: 110px;
@@ -541,28 +408,23 @@
       background: #f1f5f9;
       padding: 8px;
     }
-    .screenshot-frame img {
-      max-width: 100%;
-      height: auto;
-      display: block;
-      border-radius: 6px;
-    }
+    .screenshot-frame img { max-width: 100%; height: auto; display: block; border-radius: 6px; }
 
-    iframe.html-preview {
-      width: 100%;
-      height: 440px;
+    iframe.html-preview { width: 100%; height: 440px; border: 1px solid var(--border); border-radius: 8px; background: #fff; }
+
+    .kv-list { display: grid; gap: 6px; }
+    .kv-row {
+      display: grid;
+      grid-template-columns: minmax(130px, 220px) 1fr;
+      gap: 10px;
+      padding: 8px 10px;
+      background: var(--surface-alt);
       border: 1px solid var(--border);
       border-radius: 8px;
-      background: #fff;
+      font-size: 13px;
     }
-
     .hidden { display: none !important; }
-    .empty-state {
-      text-align: center;
-      padding: 40px 16px;
-      color: var(--muted);
-      font-size: 14px;
-    }
+    .empty-state { text-align: center; padding: 36px 16px; color: var(--muted); font-size: 14px; }
   </style>
 </head>
 <body>
@@ -571,7 +433,7 @@
       <div class="brand-icon">W</div>
       <div>
         <h1>Web Scraper Studio</h1>
-        <p>Automated Playwright Chromium Scraper &amp; Results Explorer</p>
+        <p>Full-Domain Playwright Scraper &amp; Interactive Data Explorer</p>
       </div>
     </div>
 
@@ -592,7 +454,7 @@
       <div class="card-header">
         <div>
           <h2 class="card-title"><span class="step-badge">1</span> Enter Website URL(s)</h2>
-          <p class="hint">Paste one or more website addresses (one per line). You do not need to log in.</p>
+          <p class="hint">Paste one or more websites (one per line). Opens cleanly in headless Chromium without login.</p>
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
           <button id="addExampleBtn" class="btn btn-sm" type="button">+ Use example.com</button>
@@ -601,31 +463,37 @@
         </div>
       </div>
 
-      <textarea id="urlsInput" placeholder="https://example.com&#10;https://another-site.com/docs"></textarea>
+      <textarea id="urlsInput" placeholder="https://quotes.toscrape.com/&#10;https://example.com"></textarea>
       <div id="urlActionMsg" class="hidden banner"></div>
 
       <div style="margin-top:18px;">
-        <h2 class="card-title" style="margin-bottom:10px;"><span class="step-badge">2</span> Choose Extraction Mode</h2>
+        <h2 class="card-title" style="margin-bottom:10px;"><span class="step-badge">2</span> Choose Extraction Scope</h2>
         <div class="strategy-grid">
           <label class="strategy-card selected" id="cardStrategyDeep">
             <input type="radio" name="strategy" value="deep" checked />
             <div>
-              <strong>Deep Website Scrape (Recommended)</strong>
-              <span>Extracts all text, headings, links, images, tables &amp; screenshots, and automatically visits internal pages within the domain.</span>
+              <strong>Full Domain Deep Scrape (Recommended)</strong>
+              <span>Extracts all text, key facts, lists, tables, links, images, metadata &amp; screenshots across internal pages and sitemap.xml.</span>
             </div>
           </label>
           <label class="strategy-card" id="cardStrategySingle">
             <input type="radio" name="strategy" value="single" />
             <div>
-              <strong>Target Pages + Pagination Only</strong>
-              <span>Scrapes only the exact URLs listed above and follows configured Next / Load More pagination without deep crawling.</span>
+              <strong>Target Page(s) + Pagination Only</strong>
+              <span>Extracts everything on the exact URLs listed above and follows Next / Load More pagination without crawling the rest of the domain.</span>
             </div>
           </label>
         </div>
       </div>
 
       <div>
-        <h2 class="card-title" style="margin-bottom:10px;"><span class="step-badge">3</span> Quick Limits &amp; Launch</h2>
+        <h2 class="card-title" style="margin-bottom:10px;"><span class="step-badge">3</span> Limits &amp; Domain Coverage</h2>
+        <div class="preset-row">
+          <span style="font-size:12.5px; color:var(--muted); font-weight:600;">Quick Presets:</span>
+          <button class="preset-pill" data-preset="quick" type="button">Quick Preview (15 pages)</button>
+          <button class="preset-pill active" data-preset="standard" type="button">Standard Domain (100 pages)</button>
+          <button class="preset-pill" data-preset="full" type="button">Full Domain Crawl (1,000 pages)</button>
+        </div>
         <div class="grid-3">
           <div>
             <label class="field-label" for="maxPages">Maximum Pages</label>
@@ -640,10 +508,17 @@
             <input id="delaySeconds" type="number" min="0" max="60" step="0.5" value="1.0" />
           </div>
         </div>
+
+        <div class="checkbox-grid">
+          <label class="check-item"><input id="discoverSitemap" type="checkbox" checked /> Discover all domain pages via sitemap.xml</label>
+          <label class="check-item"><input id="respectRobots" type="checkbox" checked /> Respect robots.txt &amp; Crawl-delay</label>
+          <label class="check-item"><input id="saveScreenshots" type="checkbox" checked /> Capture full-page screenshots</label>
+          <label class="check-item"><input id="saveHtml" type="checkbox" checked /> Save raw HTML snapshots</label>
+        </div>
       </div>
 
       <details class="advanced">
-        <summary>Advanced Options (Pagination, Screenshots, Robots &amp; Resume)</summary>
+        <summary>Advanced Options (Pagination Selectors, Subdomains, Deduplication &amp; Resume)</summary>
         <div class="advanced-body">
           <div class="grid-3">
             <div>
@@ -670,9 +545,6 @@
             </div>
           </div>
           <div class="checkbox-grid">
-            <label class="check-item"><input id="respectRobots" type="checkbox" checked /> Respect robots.txt &amp; Crawl-delay</label>
-            <label class="check-item"><input id="saveHtml" type="checkbox" checked /> Save raw HTML snapshots</label>
-            <label class="check-item"><input id="saveScreenshots" type="checkbox" checked /> Capture full-page screenshots</label>
             <label class="check-item"><input id="deduplicateContent" type="checkbox" checked /> Skip duplicate page content</label>
             <label class="check-item"><input id="allowSubdomains" type="checkbox" /> Include subdomains</label>
             <label class="check-item"><input id="resumeCheck" type="checkbox" /> Resume previous saved progress</label>
@@ -732,8 +604,8 @@
     <section class="card">
       <div class="card-header">
         <div>
-          <h2 class="card-title">Extracted Results &amp; Downloads</h2>
-          <p class="hint">Browse extracted text, tables, links, images, HTML, and screenshots or download everything.</p>
+          <h2 class="card-title">All Domain Data &amp; Downloads</h2>
+          <p class="hint">Inspect individual pages or browse combined tables, links, images, and summaries across the whole domain.</p>
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
           <a class="btn btn-primary-soft" href="/api/download/all.zip">Download All (ZIP)</a>
@@ -745,8 +617,16 @@
         </div>
       </div>
 
+      <div class="view-tabs">
+        <button class="view-tab active" data-results-view="pages" type="button">Pages Explorer</button>
+        <button class="view-tab" data-results-view="all-tables" type="button">All Domain Tables</button>
+        <button class="view-tab" data-results-view="all-links" type="button">All Domain Links</button>
+        <button class="view-tab" data-results-view="all-images" type="button">All Domain Images</button>
+        <button class="view-tab" data-results-view="domain-summary" type="button">Domain Summary</button>
+      </div>
+
       <div style="margin-bottom:12px; display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
-        <input id="searchResults" type="text" placeholder="Filter scraped pages by title, URL, or text..." style="max-width:420px;" />
+        <input id="searchResults" type="text" placeholder="Search across scraped pages, URLs, text, tables, or links..." style="max-width:440px;" />
         <button id="refreshResultsBtn" class="btn btn-sm" type="button">Refresh Results</button>
         <span id="resultsCountLabel" class="hint" style="margin:0;"></span>
       </div>
@@ -763,7 +643,8 @@
             <a id="detailUrl" href="#" target="_blank" rel="noopener noreferrer" style="font-size:13px; color:var(--primary); word-break:break-all;"></a>
           </div>
           <div class="subtabs">
-            <button class="subtab active" data-detail-tab="overview" type="button">Text &amp; Metadata</button>
+            <button class="subtab active" data-detail-tab="overview" type="button">Text &amp; Info</button>
+            <button class="subtab" data-detail-tab="facts" type="button">Facts, Lists &amp; Meta</button>
             <button class="subtab" data-detail-tab="tables" type="button">Tables</button>
             <button class="subtab" data-detail-tab="links" type="button">Links</button>
             <button class="subtab" data-detail-tab="images" type="button">Images</button>
@@ -773,6 +654,8 @@
           <div id="detailContent"></div>
         </div>
       </div>
+
+      <div id="domainViewContainer" class="hidden"></div>
     </section>
   </main>
 
@@ -800,14 +683,14 @@
 
       <div style="margin-top:14px;">
         <label class="field-label" for="ghUrls">Target URLs (comma or space separated; leave blank to use urls.txt)</label>
-        <input id="ghUrls" type="text" placeholder="https://example.com" />
+        <input id="ghUrls" type="text" placeholder="https://quotes.toscrape.com/" />
       </div>
 
       <div class="grid-3" style="margin-top:14px;">
         <div>
           <label class="field-label" for="ghStrategy">Strategy</label>
           <select id="ghStrategy">
-            <option value="deep" selected>deep (Extract everything + internal pages)</option>
+            <option value="deep" selected>deep (Full domain + extract everything)</option>
             <option value="single">single (Target URLs + pagination only)</option>
           </select>
         </div>
@@ -834,7 +717,8 @@
           <label class="field-label" for="ghSessionId">Session ID (for resume)</label>
           <input id="ghSessionId" type="text" value="default" />
         </div>
-        <div style="display:flex; align-items:end; padding-bottom:8px;">
+        <div style="display:flex; gap:14px; align-items:end; padding-bottom:8px; flex-wrap:wrap;">
+          <label class="check-item"><input id="ghDiscoverSitemap" type="checkbox" checked /> Discover sitemap</label>
           <label class="check-item"><input id="ghRespectRobots" type="checkbox" checked /> Respect robots.txt</label>
         </div>
       </div>
@@ -861,10 +745,13 @@
     const state = {
       running: false,
       pages: [],
+      domainOverview: [],
       issues: [],
       filteredPages: [],
       selectedIndex: 0,
+      activeResultsView: "pages",
       activeDetailTab: "overview",
+      domainLinkScope: "all",
       pollTimer: null,
     };
 
@@ -900,6 +787,25 @@
       });
     });
 
+    // Presets
+    const PRESETS = {
+      quick: { maxPages: 15, maxDepth: 2, delay: 0.5 },
+      standard: { maxPages: 100, maxDepth: 3, delay: 1.0 },
+      full: { maxPages: 1000, maxDepth: 5, delay: 1.0 },
+    };
+    document.querySelectorAll("[data-preset]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const key = btn.getAttribute("data-preset");
+        const p = PRESETS[key];
+        if (!p) return;
+        document.querySelectorAll("[data-preset]").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        $("maxPages").value = String(p.maxPages);
+        $("maxDepth").value = String(p.maxDepth);
+        $("delaySeconds").value = String(p.delay);
+      });
+    });
+
     // Strategy radio card styling
     document.querySelectorAll('input[name="strategy"]').forEach((radio) => {
       radio.addEventListener("change", () => {
@@ -911,7 +817,17 @@
       });
     });
 
-    // Subtab switching in result explorer
+    // Domain-level results view tabs
+    document.querySelectorAll("[data-results-view]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("[data-results-view]").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        state.activeResultsView = btn.getAttribute("data-results-view");
+        renderResultsView();
+      });
+    });
+
+    // Per-page detail subtabs
     document.querySelectorAll("[data-detail-tab]").forEach((btn) => {
       btn.addEventListener("click", () => {
         document.querySelectorAll("[data-detail-tab]").forEach((b) => b.classList.remove("active"));
@@ -924,7 +840,6 @@
     $("addExampleBtn").addEventListener("click", () => {
       $("urlsInput").value = "https://example.com";
     });
-
     $("addQuotesBtn").addEventListener("click", () => {
       $("urlsInput").value = "https://quotes.toscrape.com/";
     });
@@ -953,6 +868,7 @@
         max_pages: Number($("maxPages").value || 100),
         max_depth: Number($("maxDepth").value || 3),
         delay_seconds: Number($("delaySeconds").value || 1.0),
+        discover_sitemap: $("discoverSitemap").checked,
         pagination_mode: $("paginationMode").value,
         next_selector: $("nextSelector").value.trim(),
         load_more_selector: $("loadMoreSelector").value.trim(),
@@ -990,7 +906,6 @@
       $("resumeCheck").checked = true;
       startScrape(true);
     });
-
     $("stopBtn").addEventListener("click", async () => {
       $("stopBtn").disabled = true;
       try {
@@ -1003,9 +918,7 @@
     function updateRunningButtons(isRunning) {
       $("startBtn").disabled = isRunning;
       $("stopBtn").classList.toggle("hidden", !isRunning);
-      if (isRunning) {
-        $("savedStateBanner").classList.add("hidden");
-      }
+      if (isRunning) $("savedStateBanner").classList.add("hidden");
     }
 
     function renderIssues(issues, pagesScraped) {
@@ -1099,7 +1012,7 @@
 
       if (issues.length > 0 || status.phase === "starting" || status.phase === "finished") {
         renderIssues(issues, scrapedCount);
-        filterAndRenderPages();
+        renderResultsView();
       }
 
       const logBox = $("logBox");
@@ -1116,6 +1029,7 @@
       if (!res.ok) return;
       const data = await res.json();
       state.pages = data.pages || [];
+      state.domainOverview = data.domain_overview || (data.summary && data.summary.domain_overview) || [];
       const issues = data.issues || (data.summary && data.summary.issues) || [];
       if (data.summary && !state.running) {
         const s = data.summary.stats || {};
@@ -1127,10 +1041,10 @@
         $("mElapsed").textContent = `${Number(data.summary.elapsed_seconds || 0).toFixed(1)}s`;
       }
       renderIssues(issues, state.pages.length);
-      filterAndRenderPages();
+      renderResultsView();
     }
 
-    function filterAndRenderPages() {
+    function renderResultsView() {
       const query = $("searchResults").value.trim().toLowerCase();
       state.filteredPages = state.pages.filter((p) => {
         if (!query) return true;
@@ -1143,15 +1057,13 @@
 
       $("resultsCountLabel").textContent = `${state.filteredPages.length} of ${state.pages.length} page(s)`;
 
-      const empty = state.filteredPages.length === 0;
-      $("resultsEmpty").classList.toggle("hidden", !empty);
-      $("resultsExplorer").classList.toggle("hidden", empty);
-      if (empty) {
-        if (state.pages.length === 0 && state.issues.length > 0) {
+      if (state.pages.length === 0) {
+        $("resultsExplorer").classList.add("hidden");
+        $("domainViewContainer").classList.add("hidden");
+        $("resultsEmpty").classList.remove("hidden");
+        if (state.issues.length > 0) {
           $("resultsEmpty").innerHTML =
             `0 pages were extracted from the last run because <strong>${state.issues.length} URL(s)</strong> were skipped or blocked. See the <strong>warnings table</strong> in Live Progress above for the exact reason.`;
-        } else if (state.pages.length > 0 && query) {
-          $("resultsEmpty").textContent = "No scraped pages match your search filter.";
         } else {
           $("resultsEmpty").innerHTML =
             "No scraped pages loaded yet. Enter a URL above and click <strong>Start Scraping</strong>.";
@@ -1159,10 +1071,37 @@
         return;
       }
 
-      if (state.selectedIndex >= state.filteredPages.length) {
-        state.selectedIndex = 0;
+      if (state.activeResultsView === "pages") {
+        $("domainViewContainer").classList.add("hidden");
+        const empty = state.filteredPages.length === 0;
+        $("resultsEmpty").classList.toggle("hidden", !empty);
+        $("resultsExplorer").classList.toggle("hidden", empty);
+        if (empty) {
+          $("resultsEmpty").textContent = "No scraped pages match your search filter.";
+          return;
+        }
+        renderPageList();
+        return;
       }
 
+      $("resultsEmpty").classList.add("hidden");
+      $("resultsExplorer").classList.add("hidden");
+      const box = $("domainViewContainer");
+      box.classList.remove("hidden");
+
+      if (state.activeResultsView === "all-tables") {
+        renderAllDomainTables(box, query);
+      } else if (state.activeResultsView === "all-links") {
+        renderAllDomainLinks(box, query);
+      } else if (state.activeResultsView === "all-images") {
+        renderAllDomainImages(box, query);
+      } else if (state.activeResultsView === "domain-summary") {
+        renderDomainSummary(box);
+      }
+    }
+
+    function renderPageList() {
+      if (state.selectedIndex >= state.filteredPages.length) state.selectedIndex = 0;
       const listEl = $("pageList");
       listEl.innerHTML = state.filteredPages
         .map((p, idx) => {
@@ -1179,15 +1118,14 @@
                 <span class="badge">${(p.images || []).length} imgs</span>
                 <span class="badge">${(p.tables || []).length} tables</span>
               </div>
-            </div>
-          `;
+            </div>`;
         })
         .join("");
 
       listEl.querySelectorAll("[data-page-idx]").forEach((el) => {
         el.addEventListener("click", () => {
           state.selectedIndex = Number(el.getAttribute("data-page-idx"));
-          filterAndRenderPages();
+          renderPageList();
         });
       });
 
@@ -1208,10 +1146,9 @@
       if (tab === "overview") {
         const meta = page.meta || {};
         const headingsHtml = (page.headings || [])
-          .slice(0, 30)
+          .slice(0, 40)
           .map((h) => `<li><strong>${escapeHtml(h.level.toUpperCase())}:</strong> ${escapeHtml(h.text)}</li>`)
           .join("");
-
         container.innerHTML = `
           <div class="grid-2" style="margin-bottom:12px;">
             <div><strong>Status:</strong> ${escapeHtml(page.status_code ?? "N/A")} | <strong>Depth:</strong> ${escapeHtml(page.depth ?? 0)}</div>
@@ -1221,6 +1158,61 @@
           ${headingsHtml ? `<details style="margin-bottom:10px;"><summary style="cursor:pointer; font-weight:600; font-size:13px;">Headings (${page.headings.length})</summary><ul style="font-size:13px;">${headingsHtml}</ul></details>` : ""}
           <div class="text-viewer">${escapeHtml(page.text || "(No visible text extracted)")}</div>
         `;
+      } else if (tab === "facts") {
+        const defs = page.definition_lists || [];
+        const lists = page.lists || [];
+        const sdata = page.structured_data || [];
+        const meta = page.meta || {};
+        const media = page.media || [];
+        const parts = [];
+
+        if (defs.length) {
+          parts.push(`
+            <h4 style="margin:0 0 8px;">Key-Value Facts (${defs.length})</h4>
+            <div class="kv-list" style="margin-bottom:14px;">
+              ${defs.map((d) => `<div class="kv-row"><strong>${escapeHtml(d.term)}</strong><span>${escapeHtml(d.definition)}</span></div>`).join("")}
+            </div>`);
+        }
+        if (lists.length) {
+          parts.push(`
+            <h4 style="margin:0 0 8px;">Extracted Lists (${lists.length})</h4>
+            ${lists
+              .slice(0, 20)
+              .map(
+                (lst) => `<ul style="margin:0 0 12px; font-size:13px;">${lst.items
+                  .slice(0, 25)
+                  .map((it) => `<li>${escapeHtml(it)}</li>`)
+                  .join("")}</ul>`
+              )
+              .join("")}`);
+        }
+        if (media.length) {
+          parts.push(`
+            <h4 style="margin:0 0 8px;">Embedded Media (${media.length})</h4>
+            <div class="data-table-wrap" style="margin-bottom:14px;">
+              <table class="data-table">
+                <thead><tr><th>Type</th><th>Title</th><th>Source</th></tr></thead>
+                <tbody>${media.map((m) => `<tr><td><span class="badge">${escapeHtml(m.tag)}</span></td><td>${escapeHtml(m.title || "—")}</td><td><a href="${escapeHtml(m.src)}" target="_blank" rel="noopener noreferrer">${escapeHtml(m.src)}</a></td></tr>`).join("")}</tbody>
+              </table>
+            </div>`);
+        }
+        const ogEntries = Object.entries(meta.og || {});
+        if (ogEntries.length || meta.keywords) {
+          parts.push(`
+            <h4 style="margin:0 0 8px;">Metadata &amp; OpenGraph</h4>
+            <div class="kv-list" style="margin-bottom:14px;">
+              ${meta.keywords ? `<div class="kv-row"><strong>keywords</strong><span>${escapeHtml(meta.keywords)}</span></div>` : ""}
+              ${ogEntries.map(([k, v]) => `<div class="kv-row"><strong>og:${escapeHtml(k)}</strong><span>${escapeHtml(v)}</span></div>`).join("")}
+            </div>`);
+        }
+        if (sdata.length) {
+          parts.push(`
+            <h4 style="margin:0 0 8px;">JSON-LD Structured Data (${sdata.length})</h4>
+            <div class="text-viewer" style="font-family:ui-monospace, monospace; font-size:12px;">${escapeHtml(JSON.stringify(sdata, null, 2))}</div>`);
+        }
+        container.innerHTML = parts.length
+          ? parts.join("")
+          : `<div class="empty-state">No key-value facts, lists, media, or JSON-LD structured data found on this page.</div>`;
       } else if (tab === "tables") {
         const tables = page.tables || [];
         if (!tables.length) {
@@ -1243,8 +1235,7 @@
                 <div class="data-table-wrap">
                   <table class="data-table">${headHtml}<tbody>${bodyHtml}</tbody></table>
                 </div>
-              </div>
-            `;
+              </div>`;
           })
           .join("");
       } else if (tab === "links") {
@@ -1270,8 +1261,7 @@
               <thead><tr><th>Scope</th><th>Anchor Text</th><th>URL</th></tr></thead>
               <tbody>${rows}</tbody>
             </table>
-          </div>
-        `;
+          </div>`;
       } else if (tab === "images") {
         const imgs = page.images || [];
         if (!imgs.length) {
@@ -1299,10 +1289,7 @@
           <div style="margin-bottom:8px;">
             <a class="btn btn-sm" href="${escapeHtml(shotUrl)}" target="_blank" rel="noopener noreferrer">Open Full Screenshot</a>
           </div>
-          <div class="screenshot-frame">
-            <img src="${escapeHtml(shotUrl)}" alt="Page screenshot" />
-          </div>
-        `;
+          <div class="screenshot-frame"><img src="${escapeHtml(shotUrl)}" alt="Page screenshot" /></div>`;
       } else if (tab === "html") {
         if (!page.html_file) {
           container.innerHTML = `<div class="empty-state">No HTML snapshot saved for this page.</div>`;
@@ -1314,12 +1301,166 @@
             <a class="btn btn-sm" href="${escapeHtml(htmlUrl)}" download>Download HTML</a>
             <span class="hint" style="margin:0; align-self:center;">Rendered safely inside a sandboxed preview (scripts disabled).</span>
           </div>
-          <iframe class="html-preview" sandbox="" src="${escapeHtml(htmlUrl)}"></iframe>
-        `;
+          <iframe class="html-preview" sandbox="" src="${escapeHtml(htmlUrl)}"></iframe>`;
       }
     }
 
-    $("searchResults").addEventListener("input", filterAndRenderPages);
+    function renderAllDomainTables(box, query) {
+      const blocks = [];
+      for (const p of state.pages) {
+        for (const tbl of p.tables || []) {
+          const textBlob = [p.title, p.url, tbl.caption, ...(tbl.headers || []), ...(tbl.rows || []).flat()].join(" ").toLowerCase();
+          if (query && !textBlob.includes(query)) continue;
+          const headHtml = (tbl.headers || []).length
+            ? `<thead><tr>${tbl.headers.map((h) => `<th>${escapeHtml(h)}</th>`).join("")}</tr></thead>`
+            : "";
+          const bodyHtml = (tbl.rows || [])
+            .map((row) => `<tr>${row.map((c) => `<td>${escapeHtml(c)}</td>`).join("")}</tr>`)
+            .join("");
+          blocks.push(`
+            <div style="margin-bottom:16px;">
+              <div style="font-size:13px; margin-bottom:6px;">
+                <strong>${escapeHtml(p.title || p.url)}</strong>${tbl.caption ? ` — ${escapeHtml(tbl.caption)}` : ""}
+                (<a href="${escapeHtml(p.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(p.url)}</a>)
+              </div>
+              <div class="data-table-wrap"><table class="data-table">${headHtml}<tbody>${bodyHtml}</tbody></table></div>
+            </div>`);
+        }
+      }
+      box.innerHTML = blocks.length
+        ? blocks.join("")
+        : `<div class="empty-state">No HTML tables found across the scraped domain pages.</div>`;
+    }
+
+    function renderAllDomainLinks(box, query) {
+      const unique = new Map();
+      for (const p of state.pages) {
+        for (const l of p.links || []) {
+          if (!unique.has(l.url)) {
+            unique.set(l.url, { ...l, foundOn: p.url });
+          }
+        }
+      }
+      const allLinks = Array.from(unique.values()).filter((l) => {
+        if (state.domainLinkScope === "internal" && !l.is_internal) return false;
+        if (state.domainLinkScope === "external" && l.is_internal) return false;
+        if (!query) return true;
+        return (l.url || "").toLowerCase().includes(query) || (l.text || "").toLowerCase().includes(query);
+      });
+
+      const controls = `
+        <div class="preset-row" style="margin-bottom:10px;">
+          <button class="preset-pill ${state.domainLinkScope === "all" ? "active" : ""}" data-link-scope="all" type="button">All (${unique.size})</button>
+          <button class="preset-pill ${state.domainLinkScope === "internal" ? "active" : ""}" data-link-scope="internal" type="button">Internal Only</button>
+          <button class="preset-pill ${state.domainLinkScope === "external" ? "active" : ""}" data-link-scope="external" type="button">External Only</button>
+        </div>`;
+
+      if (!allLinks.length) {
+        box.innerHTML = controls + `<div class="empty-state">No matching links across scraped pages.</div>`;
+      } else {
+        const rows = allLinks
+          .slice(0, 500)
+          .map(
+            (l) => `
+              <tr>
+                <td><span class="badge">${l.is_internal ? "Internal" : "External"}</span></td>
+                <td>${escapeHtml(l.text || "—")}</td>
+                <td><a href="${escapeHtml(l.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(l.url)}</a></td>
+              </tr>`
+          )
+          .join("");
+        box.innerHTML =
+          controls +
+          `<div class="data-table-wrap"><table class="data-table"><thead><tr><th>Scope</th><th>Anchor Text</th><th>URL</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+      }
+
+      box.querySelectorAll("[data-link-scope]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.domainLinkScope = btn.getAttribute("data-link-scope");
+          renderAllDomainLinks(box, query);
+        });
+      });
+    }
+
+    function renderAllDomainImages(box, query) {
+      const unique = new Map();
+      for (const p of state.pages) {
+        for (const img of p.images || []) {
+          if (!unique.has(img.src)) unique.set(img.src, { ...img, pageUrl: p.url });
+        }
+      }
+      const imgs = Array.from(unique.values()).filter((img) => {
+        if (!query) return true;
+        return (img.src || "").toLowerCase().includes(query) || (img.alt || "").toLowerCase().includes(query);
+      });
+      if (!imgs.length) {
+        box.innerHTML = `<div class="empty-state">No images found across the scraped domain pages.</div>`;
+        return;
+      }
+      box.innerHTML = `<div class="image-grid">${imgs
+        .slice(0, 120)
+        .map(
+          (img) => `
+            <div class="image-card">
+              <img src="${escapeHtml(img.src)}" alt="${escapeHtml(img.alt || "")}" loading="lazy" onerror="this.style.display='none'" />
+              <div><strong>Alt:</strong> ${escapeHtml(img.alt || "—")}</div>
+              <div style="word-break:break-all; color:var(--muted); margin-top:4px;">${escapeHtml(img.src)}</div>
+            </div>`
+        )
+        .join("")}</div>`;
+    }
+
+    function renderDomainSummary(box) {
+      let overview = state.domainOverview;
+      if (!overview || !overview.length) {
+        const byHost = new Map();
+        for (const p of state.pages) {
+          let host = "unknown";
+          try { host = new URL(p.final_url || p.url).hostname; } catch {}
+          if (!byHost.has(host)) {
+            byHost.set(host, { domain: host, pages_count: 0, total_words: 0, total_tables: 0, total_lists: 0, unique_internal_links: 0, unique_external_links: 0, unique_images: 0 });
+          }
+          const e = byHost.get(host);
+          e.pages_count += 1;
+          e.total_words += p.word_count || 0;
+          e.total_tables += (p.tables || []).length;
+          e.total_lists += (p.lists || []).length;
+          e.unique_internal_links += (p.internal_links || []).length;
+          e.unique_external_links += (p.external_links || []).length;
+          e.unique_images += (p.images || []).length;
+        }
+        overview = Array.from(byHost.values());
+      }
+      const rows = overview
+        .map(
+          (d) => `
+            <tr>
+              <td><strong>${escapeHtml(d.domain)}</strong></td>
+              <td>${escapeHtml(d.pages_count)}</td>
+              <td>${escapeHtml(d.total_words)}</td>
+              <td>${escapeHtml(d.total_tables)}</td>
+              <td>${escapeHtml((d.total_lists || 0) + (d.total_definition_lists || 0))}</td>
+              <td>${escapeHtml(d.unique_internal_links)}</td>
+              <td>${escapeHtml(d.unique_external_links)}</td>
+              <td>${escapeHtml(d.unique_images)}</td>
+            </tr>`
+        )
+        .join("");
+      box.innerHTML = `
+        <div class="data-table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Domain</th><th>Pages</th><th>Words</th><th>Tables</th><th>Lists &amp; Facts</th>
+                <th>Internal Links</th><th>External Links</th><th>Images</th>
+              </tr>
+            </thead>
+            <tbody>${rows}</tbody>
+          </table>
+        </div>`;
+    }
+
+    $("searchResults").addEventListener("input", renderResultsView);
     $("refreshResultsBtn").addEventListener("click", loadResults);
 
     async function pollStatusAndResults() {
@@ -1334,9 +1475,7 @@
       if (!state.running && state.pollTimer) {
         clearInterval(state.pollTimer);
         state.pollTimer = null;
-        if (wasRunning) {
-          await initDefaults();
-        }
+        if (wasRunning) await initDefaults();
       }
     }
 
@@ -1352,9 +1491,7 @@
       if (!$("urlsInput").value.trim() && data.urls?.length) {
         $("urlsInput").value = data.urls.join("\n");
       }
-      if (data.github_repo) {
-        $("ghRepo").value = data.github_repo;
-      }
+      if (data.github_repo) $("ghRepo").value = data.github_repo;
       const saved = data.saved_state || {};
       if (saved.available && !state.running) {
         $("savedStateText").textContent =
@@ -1402,8 +1539,7 @@
               <thead><tr><th>#</th><th>Workflow</th><th>Trigger</th><th>Status</th><th>Started</th><th>Link</th></tr></thead>
               <tbody>${rows}</tbody>
             </table>
-          </div>
-        `;
+          </div>`;
       } catch (err) {
         container.innerHTML = `<div class="banner banner-error">${escapeHtml(err.message)}</div>`;
       }
@@ -1434,6 +1570,7 @@
               strategy: $("ghStrategy").value,
               max_pages: String($("ghMaxPages").value || "100"),
               max_depth: String($("ghMaxDepth").value || "3"),
+              discover_sitemap: $("ghDiscoverSitemap").checked,
               pagination_mode: $("ghPaginationMode").value,
               respect_robots: $("ghRespectRobots").checked,
               session_id: $("ghSessionId").value.trim() || "default",

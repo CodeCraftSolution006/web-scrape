@@ -236,6 +236,61 @@ def _extract_tables(soup: BeautifulSoup) -> list[dict[str, Any]]:
     return tables
 
 
+def _extract_lists(soup: BeautifulSoup) -> list[dict[str, Any]]:
+    lists: list[dict[str, Any]] = []
+    for tag in soup.find_all(["ul", "ol"]):
+        if tag.find_parent(["nav", "header", "footer"]):
+            continue
+        items = [_clean_whitespace(li.get_text(" ", strip=True)) for li in tag.find_all("li", recursive=False)]
+        items = [it for it in items if it]
+        if items:
+            lists.append({"type": tag.name.lower(), "items": items[:100], "item_count": len(items)})
+        if len(lists) >= 50:
+            break
+    return lists
+
+
+def _extract_definition_lists(soup: BeautifulSoup) -> list[dict[str, str]]:
+    pairs: list[dict[str, str]] = []
+    for dl in soup.find_all("dl"):
+        current_term = ""
+        for child in dl.find_all(["dt", "dd"], recursive=False):
+            text = _clean_whitespace(child.get_text(" ", strip=True))
+            if not text:
+                continue
+            if child.name == "dt":
+                current_term = text
+            elif child.name == "dd":
+                pairs.append({"term": current_term or "Item", "definition": text})
+    return pairs[:200]
+
+
+def _extract_media(soup: BeautifulSoup, base_url: str) -> list[dict[str, str]]:
+    media: list[dict[str, str]] = []
+    seen: set[tuple[str, str]] = set()
+    for tag in soup.find_all(["video", "audio", "iframe"]):
+        raw_src = str(tag.get("src") or "").strip()
+        if not raw_src:
+            src_tag = tag.find("source", src=True)
+            if isinstance(src_tag, Tag):
+                raw_src = str(src_tag.get("src") or "").strip()
+        if not raw_src or raw_src.startswith("javascript:"):
+            continue
+        resolved = urljoin(base_url, raw_src)
+        key = (tag.name.lower(), resolved)
+        if key in seen:
+            continue
+        seen.add(key)
+        media.append(
+            {
+                "tag": tag.name.lower(),
+                "src": resolved,
+                "title": _clean_whitespace(str(tag.get("title") or tag.get("aria-label") or "")),
+            }
+        )
+    return media[:100]
+
+
 def _extract_visible_text(soup: BeautifulSoup) -> str:
     for tag in soup.find_all(_NON_VISIBLE_TAGS):
         tag.decompose()
@@ -280,6 +335,9 @@ def extract_page_data(
     links = _extract_links(soup, final_url, allowed_hosts=allowed_hosts, allow_subdomains=allow_subdomains)
     images = _extract_images(soup, final_url)
     tables = _extract_tables(soup)
+    lists = _extract_lists(soup)
+    definition_lists = _extract_definition_lists(soup)
+    media = _extract_media(soup, final_url)
     text = _extract_visible_text(soup)
 
     internal_links = [item["url"] for item in links if item["is_internal"]]
@@ -320,6 +378,9 @@ def extract_page_data(
         "external_links": external_links,
         "images": images,
         "tables": tables,
+        "lists": lists,
+        "definition_lists": definition_lists,
+        "media": media,
         "content_hash": compute_content_hash(title, text),
         "html_file": "",
         "screenshot_file": "",

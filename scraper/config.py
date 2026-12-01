@@ -28,6 +28,7 @@ class ScraperConfig:
     max_pages: int = 100
     max_depth: int = 3
     allow_subdomains: bool = False
+    discover_sitemap: bool = True
     pagination_mode: PaginationModeType = "auto"
     next_selector: str | None = None
     load_more_selector: str | None = None

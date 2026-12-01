@@ -24,7 +24,7 @@ from scraper.config import (
 from scraper.exporter import export_all, save_page_assets
 from scraper.extractor import extract_page_data
 from scraper.pagination import discover_pagination_links
-from scraper.robots import RobotsChecker
+from scraper.robots import RobotsChecker, discover_sitemap_pages
 from scraper.state import CrawlState, QueueItem
 
 logger = logging.getLogger("scraper")
@@ -150,6 +150,39 @@ def run_scraper(
             allowed_hosts.add(host)
 
     robots_checker = RobotsChecker(user_agent=config.user_agent) if config.respect_robots else None
+
+    if config.strategy == "deep" and config.discover_sitemap and state.stats["pages_scraped"] == 0:
+        seen_origins: set[str] = set()
+        sitemap_budget = min(max(config.max_pages * 3, 50), 2000)
+        for seed in state.seed_urls:
+            parsed_seed = urlsplit(seed)
+            origin_key = f"{parsed_seed.scheme}://{parsed_seed.netloc}"
+            if origin_key in seen_origins:
+                continue
+            seen_origins.add(origin_key)
+            if robots_checker is not None and not robots_checker.is_allowed(seed):
+                continue
+            sm_urls = discover_sitemap_pages(
+                seed_url=seed,
+                allowed_hosts=allowed_hosts,
+                user_agent=config.user_agent,
+                allow_subdomains=config.allow_subdomains,
+                robots_checker=robots_checker,
+                max_urls=sitemap_budget,
+            )
+            added = 0
+            for sm_url in sm_urls:
+                if _has_binary_extension(sm_url):
+                    continue
+                if not matches_url_filters(sm_url, config.include_patterns, config.exclude_patterns):
+                    continue
+                if robots_checker is not None and not robots_checker.is_allowed(sm_url):
+                    continue
+                if state.enqueue(QueueItem(url=sm_url, depth=1, source_url=f"{origin_key}/sitemap.xml")):
+                    added += 1
+            if added:
+                logger.info("Discovered %d domain page(s) from sitemap for %s", added, origin_key)
+
     last_request_by_host: dict[str, float] = {}
     stop_reason = "queue_exhausted"
     processed_since_checkpoint = 0
@@ -433,6 +466,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
     parser.add_argument("--max-pages", type=int, default=100, help="Maximum total pages to scrape.")
     parser.add_argument("--max-depth", type=int, default=3, help="Maximum crawl depth for deep mode.")
     parser.add_argument("--allow-subdomains", action="store_true", help="Include subdomains of seed hosts.")
+    parser.add_argument("--no-sitemap", action="store_true", help="Disable automatic sitemap.xml page discovery.")
     parser.add_argument(
         "--pagination-mode",
         choices=["auto", "selector", "off"],
@@ -485,6 +519,7 @@ def main(argv: list[str] | None = None) -> int:
         max_pages=args.max_pages,
         max_depth=args.max_depth,
         allow_subdomains=args.allow_subdomains,
+        discover_sitemap=not args.no_sitemap,
         pagination_mode=args.pagination_mode,
         next_selector=args.next_selector or None,
         load_more_selector=args.load_more_selector or None,

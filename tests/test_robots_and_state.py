@@ -11,7 +11,7 @@ from pathlib import Path
 from scraper.browser import detect_access_block
 from scraper.config import is_same_domain, load_urls, normalize_url
 from scraper.exporter import export_all
-from scraper.robots import RobotsChecker
+from scraper.robots import RobotsChecker, discover_sitemap_pages
 from scraper.state import CrawlState, QueueItem
 
 
@@ -91,6 +91,50 @@ def test_robots_checker_respects_disallow_and_crawl_delay():
         assert allowed is False
         assert f"http://127.0.0.1:{port}/robots.txt" in reason
         assert checker.get_crawl_delay(f"http://127.0.0.1:{port}/public") == 2.0
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+def test_discover_sitemap_pages_finds_same_domain_urls():
+    class _SitemapHandler(BaseHTTPRequestHandler):
+        def do_GET(self):
+            port_local = self.server.server_address[1]
+            if self.path == "/robots.txt":
+                body = f"User-agent: *\nAllow: /\nSitemap: http://127.0.0.1:{port_local}/sitemap.xml\n".encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "text/plain")
+                self.end_headers()
+                self.wfile.write(body)
+            elif self.path == "/sitemap.xml":
+                xml = f"""<?xml version="1.0" encoding="UTF-8"?>
+                <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+                  <url><loc>http://127.0.0.1:{port_local}/hidden-in-sitemap</loc></url>
+                  <url><loc>https://other-domain.invalid/skip-me</loc></url>
+                </urlset>""".encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "application/xml")
+                self.end_headers()
+                self.wfile.write(xml)
+            else:
+                self.send_response(404)
+                self.end_headers()
+
+        def log_message(self, format, *args):
+            return
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), _SitemapHandler)
+    port = server.server_address[1]
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        checker = RobotsChecker(user_agent="TestBot/1.0")
+        urls = discover_sitemap_pages(
+            seed_url=f"http://127.0.0.1:{port}/",
+            allowed_hosts={"127.0.0.1"},
+            user_agent="TestBot/1.0",
+            robots_checker=checker,
+        )
+        assert urls == [f"http://127.0.0.1:{port}/hidden-in-sitemap"]
     finally:
         server.shutdown()
         server.server_close()

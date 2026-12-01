@@ -47,6 +47,15 @@ def test_extract_everything_from_rich_html():
               <tr><td>Pro</td><td>$19</td></tr>
             </tbody>
           </table>
+          <dl>
+            <dt>Founded</dt>
+            <dd>2026</dd>
+          </dl>
+          <ul>
+            <li>Feature One</li>
+            <li>Feature Two</li>
+          </ul>
+          <iframe src="/embed/demo" title="Demo Video"></iframe>
         </main>
         <script>console.log("should not appear in extracted text");</script>
       </body>
@@ -96,4 +105,7 @@ def test_extract_everything_from_rich_html():
     assert data["tables"][0]["caption"] == "Pricing"
     assert data["tables"][0]["headers"] == ["Plan", "Price"]
     assert data["tables"][0]["rows"] == [["Starter", "$0"], ["Pro", "$19"]]
+    assert data["definition_lists"] == [{"term": "Founded", "definition": "2026"}]
+    assert data["lists"] == [{"type": "ul", "items": ["Feature One", "Feature Two"], "item_count": 2}]
+    assert data["media"] == [{"tag": "iframe", "src": "https://shop.example.com/embed/demo", "title": "Demo Video"}]
     assert len(data["content_hash"]) == 64

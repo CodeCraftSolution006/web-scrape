@@ -110,6 +110,7 @@ class UIJobManager:
                 "max_pages": 100,
                 "max_depth": 3,
                 "allow_subdomains": False,
+                "discover_sitemap": True,
                 "pagination_mode": "auto",
                 "next_selector": "",
                 "load_more_selector": "",
@@ -189,6 +190,7 @@ class UIJobManager:
             max_pages=max_pages,
             max_depth=max_depth,
             allow_subdomains=bool(payload.get("allow_subdomains", False)),
+            discover_sitemap=bool(payload.get("discover_sitemap", True)),
             pagination_mode=pagination_mode,  # type: ignore[arg-type]
             next_selector=str(payload.get("next_selector") or "").strip() or None,
             load_more_selector=str(payload.get("load_more_selector") or "").strip() or None,
@@ -297,6 +299,7 @@ class UIJobManager:
                     issues = summary.get("issues", [])
                 return {
                     "metadata": data.get("metadata", {}),
+                    "domain_overview": data.get("domain_overview", []),
                     "pages": data.get("pages", []),
                     "issues": issues or [],
                     "summary": summary,

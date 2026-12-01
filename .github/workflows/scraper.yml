@@ -31,6 +31,11 @@ on:
         required: false
         type: boolean
         default: false
+      discover_sitemap:
+        description: "Automatically discover domain pages via sitemap.xml in deep mode"
+        required: false
+        type: boolean
+        default: true
       pagination_mode:
         description: "Pagination handling mode"
         required: false
@@ -157,6 +162,7 @@ jobs:
           INPUT_MAX_PAGES: ${{ inputs.max_pages }}
           INPUT_MAX_DEPTH: ${{ inputs.max_depth }}
           INPUT_ALLOW_SUBDOMAINS: ${{ inputs.allow_subdomains }}
+          INPUT_DISCOVER_SITEMAP: ${{ inputs.discover_sitemap }}
           INPUT_PAGINATION_MODE: ${{ inputs.pagination_mode }}
           INPUT_NEXT_SELECTOR: ${{ inputs.next_selector }}
           INPUT_LOAD_MORE_SELECTOR: ${{ inputs.load_more_selector }}
@@ -187,6 +193,9 @@ jobs:
           fi
           if [ "${INPUT_ALLOW_SUBDOMAINS:-false}" = "true" ]; then
             args+=(--allow-subdomains)
+          fi
+          if [ "${INPUT_DISCOVER_SITEMAP:-true}" = "false" ]; then
+            args+=(--no-sitemap)
           fi
           if [ -n "${INPUT_NEXT_SELECTOR:-}" ]; then
             args+=(--next-selector "$INPUT_NEXT_SELECTOR")
