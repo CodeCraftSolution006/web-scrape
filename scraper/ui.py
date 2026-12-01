@@ -7,6 +7,8 @@ import io
 import json
 import logging
 import mimetypes
+import re
+import shutil
 import threading
 import webbrowser
 import zipfile
@@ -17,6 +19,8 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import unquote, urlsplit
 
+import requests
+
 from scraper.config import ScraperConfig, load_urls, normalize_url, parse_url_tokens
 from scraper.exporter import load_page_records
 from scraper.main import run_scraper
@@ -24,6 +28,15 @@ from scraper.main import run_scraper
 logger = logging.getLogger("scraper.ui")
 
 _STATIC_DIR = Path(__file__).resolve().parent / "static"
+_REPO_RE = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
+_ALLOWED_DOWNLOAD_FILES = {
+    "results.json": ("application/json; charset=utf-8", "results.json"),
+    "results.csv": ("text/csv; charset=utf-8", "results.csv"),
+    "links.csv": ("text/csv; charset=utf-8", "links.csv"),
+    "images.csv": ("text/csv; charset=utf-8", "images.csv"),
+    "tables.csv": ("text/csv; charset=utf-8", "tables.csv"),
+    "summary.json": ("application/json; charset=utf-8", "summary.json"),
+}
 
 
 class _RingBufferLogHandler(logging.Handler):
@@ -64,9 +77,15 @@ def _coerce_urls(raw_urls: Any) -> list[str]:
 class UIJobManager:
     """Coordinates background scraper runs and reads saved outputs safely."""
 
-    def __init__(self, output_dir: Path = Path("output"), urls_file: Path = Path("urls.txt")) -> None:
+    def __init__(
+        self,
+        output_dir: Path = Path("output"),
+        urls_file: Path = Path("urls.txt"),
+        github_api_base: str = "https://api.github.com",
+    ) -> None:
         self.output_dir = output_dir
         self.urls_file = urls_file
+        self.github_api_base = github_api_base.rstrip("/")
         self._lock = threading.Lock()
         self._running = False
         self._phase = "idle"
@@ -331,9 +350,9 @@ class UIJobManager:
             return None
         return candidate
 
-    def build_zip_bytes(self) -> bytes:
+    def build_zip_bytes(self, subdir: Path | None = None) -> bytes:
         buf = io.BytesIO()
-        base = self.output_dir.resolve()
+        base = (subdir or self.output_dir).resolve()
         with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_DEFLATED) as zf:
             if base.exists():
                 for path in sorted(base.rglob("*")):
@@ -342,8 +361,136 @@ class UIJobManager:
                     if path.name in (".gitkeep",) or path.name.endswith(".tmp"):
                         continue
                     rel = path.relative_to(base).as_posix()
+                    if subdir is None and rel.startswith("cloud_runs/"):
+                        continue
                     zf.write(path, arcname=rel)
         return buf.getvalue()
+
+    def _cloud_run_dir(self, run_id: int) -> Path:
+        if run_id <= 0:
+            raise ValueError("Invalid GitHub Actions run ID.")
+        return self.output_dir / "cloud_runs" / str(run_id)
+
+    def _read_cloud_run_payload(self, run_id: int, artifact_name: str = "") -> dict[str, Any]:
+        run_dir = self._cloud_run_dir(run_id)
+        if not run_dir.exists():
+            raise FileNotFoundError(f"Cloud run {run_id} has not been imported yet.")
+
+        results_path = run_dir / "results.json"
+        summary_path = run_dir / "summary.json"
+        pages_jsonl_path = run_dir / "pages.jsonl"
+
+        summary: dict[str, Any] | None = None
+        if summary_path.exists():
+            try:
+                summary = json.loads(summary_path.read_text(encoding="utf-8"))
+            except Exception:
+                summary = None
+
+        metadata: dict[str, Any] = {}
+        domain_overview: list[dict[str, Any]] = []
+        issues: list[dict[str, str]] = []
+        pages: list[dict[str, Any]] = []
+
+        if results_path.exists():
+            data = json.loads(results_path.read_text(encoding="utf-8"))
+            metadata = data.get("metadata", {})
+            domain_overview = data.get("domain_overview", [])
+            issues = data.get("issues", [])
+            pages = data.get("pages", [])
+        elif pages_jsonl_path.exists():
+            pages = load_page_records(pages_jsonl_path)
+
+        if not issues and summary:
+            issues = summary.get("issues", [])
+        if not domain_overview and summary:
+            domain_overview = summary.get("domain_overview", [])
+
+        return {
+            "run_id": run_id,
+            "artifact_name": artifact_name or f"scrape-results-{run_id}",
+            "file_prefix": f"cloud_runs/{run_id}/",
+            "metadata": metadata,
+            "domain_overview": domain_overview,
+            "issues": issues,
+            "pages": pages,
+            "summary": summary,
+        }
+
+    def list_cached_cloud_runs(self) -> list[int]:
+        cloud_root = self.output_dir / "cloud_runs"
+        if not cloud_root.exists():
+            return []
+        ids: list[int] = []
+        for child in cloud_root.iterdir():
+            if child.is_dir() and child.name.isdigit():
+                ids.append(int(child.name))
+        return sorted(ids, reverse=True)
+
+    def get_cached_cloud_run(self, run_id: int) -> dict[str, Any]:
+        return self._read_cloud_run_payload(run_id)
+
+    def import_cloud_run(self, repo: str, run_id: int, token: str) -> dict[str, Any]:
+        """Download and safely extract a GitHub Actions scrape artifact for in-UI viewing."""
+        clean_repo = repo.strip()
+        if not _REPO_RE.match(clean_repo):
+            raise ValueError("Repository must be in 'owner/repo' format.")
+        if run_id <= 0:
+            raise ValueError("Run ID must be a positive integer.")
+        clean_token = token.strip()
+        if not clean_token:
+            raise ValueError("GitHub Personal Access Token is required to download Actions artifacts.")
+
+        headers = {
+            "Authorization": f"Bearer {clean_token}",
+            "Accept": "application/vnd.github+json",
+        }
+        artifacts_url = f"{self.github_api_base}/repos/{clean_repo}/actions/runs/{run_id}/artifacts"
+        resp = requests.get(artifacts_url, headers=headers, timeout=20)
+        if resp.status_code == 401:
+            raise ValueError("GitHub rejected the token (401 Unauthorized). Check that your token is valid.")
+        if resp.status_code == 403:
+            raise ValueError("GitHub denied artifact access (403 Forbidden). Ensure token has 'actions:read' or 'repo' scope.")
+        if not resp.ok:
+            raise RuntimeError(f"Failed to list artifacts for run {run_id} (HTTP {resp.status_code}).")
+
+        artifacts = resp.json().get("artifacts", [])
+        usable = [a for a in artifacts if not a.get("expired")]
+        if not usable:
+            raise FileNotFoundError(
+                f"No downloadable artifacts found for run #{run_id}. Wait for the upload step to finish or check if the artifact expired."
+            )
+
+        chosen = next((a for a in usable if str(a.get("name", "")).startswith("scrape-results")), usable[0])
+        artifact_id = chosen["id"]
+        artifact_name = str(chosen.get("name") or f"scrape-results-{run_id}")
+
+        zip_url = f"{self.github_api_base}/repos/{clean_repo}/actions/artifacts/{artifact_id}/zip"
+        zip_resp = requests.get(zip_url, headers=headers, timeout=120, allow_redirects=True)
+        if not zip_resp.ok:
+            raise RuntimeError(f"Failed to download artifact '{artifact_name}' (HTTP {zip_resp.status_code}).")
+
+        run_dir = self._cloud_run_dir(run_id)
+        if run_dir.exists():
+            shutil.rmtree(run_dir, ignore_errors=True)
+        run_dir.mkdir(parents=True, exist_ok=True)
+        resolved_root = run_dir.resolve()
+
+        with zipfile.ZipFile(io.BytesIO(zip_resp.content)) as zf:
+            for member in zf.infolist():
+                if member.is_dir():
+                    continue
+                rel_name = member.filename.replace("\\", "/").lstrip("/")
+                if not rel_name:
+                    continue
+                target = (resolved_root / rel_name).resolve()
+                if not target.is_relative_to(resolved_root):
+                    continue
+                target.parent.mkdir(parents=True, exist_ok=True)
+                with zf.open(member, "r") as src, target.open("wb") as dst:
+                    shutil.copyfileobj(src, dst)
+
+        return self._read_cloud_run_payload(run_id, artifact_name=artifact_name)
 
 
 def _make_handler(manager: UIJobManager) -> type[BaseHTTPRequestHandler]:
@@ -421,25 +568,63 @@ def _make_handler(manager: UIJobManager) -> type[BaseHTTPRequestHandler]:
 
             if path.startswith("/api/download/"):
                 kind = path[len("/api/download/") :]
-                allowed_files = {
-                    "results.json": ("application/json; charset=utf-8", "results.json"),
-                    "results.csv": ("text/csv; charset=utf-8", "results.csv"),
-                    "links.csv": ("text/csv; charset=utf-8", "links.csv"),
-                    "images.csv": ("text/csv; charset=utf-8", "images.csv"),
-                    "tables.csv": ("text/csv; charset=utf-8", "tables.csv"),
-                    "summary.json": ("application/json; charset=utf-8", "summary.json"),
-                }
                 if kind == "all.zip":
                     zip_bytes = manager.build_zip_bytes()
                     self._send_bytes(HTTPStatus.OK, "application/zip", zip_bytes, download_name="scrape-results.zip")
                     return
-                if kind in allowed_files:
+                if kind in _ALLOWED_DOWNLOAD_FILES:
                     target = manager.resolve_output_file(kind)
                     if target is None:
                         self._send_json(HTTPStatus.NOT_FOUND, {"error": f"{kind} is not generated yet."})
                         return
-                    ctype, fname = allowed_files[kind]
+                    ctype, fname = _ALLOWED_DOWNLOAD_FILES[kind]
                     self._send_bytes(HTTPStatus.OK, ctype, target.read_bytes(), download_name=fname)
+                    return
+                self._send_json(HTTPStatus.NOT_FOUND, {"error": "Unknown download type"})
+                return
+
+            if path == "/api/cloud/cached":
+                self._send_json(HTTPStatus.OK, {"run_ids": manager.list_cached_cloud_runs()})
+                return
+
+            if path.startswith("/api/cloud/cached/"):
+                raw_id = path[len("/api/cloud/cached/") :].strip("/")
+                if not raw_id.isdigit():
+                    self._send_json(HTTPStatus.BAD_REQUEST, {"error": "Invalid run ID"})
+                    return
+                try:
+                    self._send_json(HTTPStatus.OK, manager.get_cached_cloud_run(int(raw_id)))
+                except FileNotFoundError as exc:
+                    self._send_json(HTTPStatus.NOT_FOUND, {"error": str(exc)})
+                return
+
+            if path.startswith("/api/cloud/download/"):
+                parts = path[len("/api/cloud/download/") :].split("/", 1)
+                if len(parts) != 2 or not parts[0].isdigit():
+                    self._send_json(HTTPStatus.BAD_REQUEST, {"error": "Invalid cloud download path"})
+                    return
+                run_id = int(parts[0])
+                kind = parts[1]
+                run_dir = manager.output_dir / "cloud_runs" / str(run_id)
+                if not run_dir.exists():
+                    self._send_json(HTTPStatus.NOT_FOUND, {"error": f"Cloud run {run_id} is not loaded yet."})
+                    return
+                if kind == "all.zip":
+                    zip_bytes = manager.build_zip_bytes(subdir=run_dir)
+                    self._send_bytes(
+                        HTTPStatus.OK,
+                        "application/zip",
+                        zip_bytes,
+                        download_name=f"scrape-results-{run_id}.zip",
+                    )
+                    return
+                if kind in _ALLOWED_DOWNLOAD_FILES:
+                    target = manager.resolve_output_file(f"cloud_runs/{run_id}/{kind}")
+                    if target is None:
+                        self._send_json(HTTPStatus.NOT_FOUND, {"error": f"{kind} not found in run {run_id}."})
+                        return
+                    ctype, fname = _ALLOWED_DOWNLOAD_FILES[kind]
+                    self._send_bytes(HTTPStatus.OK, ctype, target.read_bytes(), download_name=f"run-{run_id}-{fname}")
                     return
                 self._send_json(HTTPStatus.NOT_FOUND, {"error": "Unknown download type"})
                 return
@@ -477,6 +662,23 @@ def _make_handler(manager: UIJobManager) -> type[BaseHTTPRequestHandler]:
                     self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"error": str(exc)})
                 return
 
+            if path == "/api/cloud/import-run":
+                try:
+                    payload = self._read_json_body()
+                    result = manager.import_cloud_run(
+                        repo=str(payload.get("repo", "")),
+                        run_id=int(payload.get("run_id", 0)),
+                        token=str(payload.get("token", "")),
+                    )
+                    self._send_json(HTTPStatus.OK, result)
+                except ValueError as exc:
+                    self._send_json(HTTPStatus.BAD_REQUEST, {"error": str(exc)})
+                except FileNotFoundError as exc:
+                    self._send_json(HTTPStatus.NOT_FOUND, {"error": str(exc)})
+                except Exception as exc:
+                    self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"error": str(exc)})
+                return
+
             self._send_json(HTTPStatus.NOT_FOUND, {"error": "Not found"})
 
         def log_message(self, format: str, *args: Any) -> None:
@@ -490,9 +692,10 @@ def create_ui_server(
     port: int = 8080,
     output_dir: Path = Path("output"),
     urls_file: Path = Path("urls.txt"),
+    github_api_base: str = "https://api.github.com",
 ) -> tuple[ThreadingHTTPServer, UIJobManager]:
     """Create the Web UI ThreadingHTTPServer and job manager."""
-    manager = UIJobManager(output_dir=output_dir, urls_file=urls_file)
+    manager = UIJobManager(output_dir=output_dir, urls_file=urls_file, github_api_base=github_api_base)
     handler_cls = _make_handler(manager)
     server = ThreadingHTTPServer((host, port), handler_cls)
     return server, manager

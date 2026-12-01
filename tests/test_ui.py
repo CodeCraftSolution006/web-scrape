@@ -16,9 +16,9 @@ from playwright.sync_api import sync_playwright
 from scraper.ui import create_ui_server
 
 _TINY_PNG = (
-    b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01"
-    b"\x08\x06\x00\x00\x00\x1f\x15c4\x00\x00\x00\rIDATx\x9cc`\x00\x00\x00"
-    b"\x02\x00\x01H\xaf\xa4q\x00\x00\x00\x00IEND\xaeB`\x82"
+    b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x02\x00\x00\x00\x02"
+    b"\x08\x02\x00\x00\x00\xfd\xd4\x9as\x00\x00\x00\x12IDATx\x9cc\xf4w{\xca"
+    b"\xc0\xc0\xc0\xc4\x00\x06\x00\x11L\x01~\xe7\x90\xe6\x02\x00\x00\x00\x00IEND\xaeB`\x82"
 )
 
 
@@ -281,3 +281,147 @@ def test_ui_displays_clear_warning_when_robots_disallows_site(tmp_path: Path):
         ui_server.server_close()
         target_server.shutdown()
         target_server.server_close()
+
+
+def test_cloud_artifact_import_and_ui_viewer(tmp_path: Path):
+    artifact_buf = io.BytesIO()
+    with zipfile.ZipFile(artifact_buf, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+        zf.writestr(
+            "results.json",
+            json.dumps(
+                {
+                    "metadata": {"seed_urls": ["https://cloud-target.example/"], "total_pages": 1},
+                    "domain_overview": [
+                        {
+                            "domain": "cloud-target.example",
+                            "pages_count": 1,
+                            "total_words": 12,
+                            "total_tables": 1,
+                            "total_lists": 0,
+                            "total_definition_lists": 0,
+                            "unique_internal_links": 1,
+                            "unique_external_links": 0,
+                            "unique_images": 1,
+                        }
+                    ],
+                    "issues": [],
+                    "pages": [
+                        {
+                            "url": "https://cloud-target.example/",
+                            "final_url": "https://cloud-target.example/",
+                            "status_code": 200,
+                            "depth": 0,
+                            "title": "Cloud Target Title",
+                            "text": "Cloud scraped record visible in browser UI.",
+                            "word_count": 12,
+                            "headings": [{"level": "h1", "text": "Cloud Heading"}],
+                            "meta": {"description": "Cloud description"},
+                            "links": [{"url": "https://cloud-target.example/about", "text": "About", "is_internal": True}],
+                            "internal_links": ["https://cloud-target.example/about"],
+                            "external_links": [],
+                            "images": [{"src": "https://cloud-target.example/logo.png", "alt": "Logo"}],
+                            "tables": [{"index": 0, "caption": "Stats", "headers": ["K", "V"], "rows": [["Hits", "42"]], "row_count": 1}],
+                            "lists": [],
+                            "definition_lists": [],
+                            "media": [],
+                            "html_file": "html/0001.html",
+                            "screenshot_file": "screenshots/0001.png",
+                        }
+                    ],
+                }
+            ),
+        )
+        zf.writestr("results.csv", "url,title\nhttps://cloud-target.example/,Cloud Target Title\n")
+        zf.writestr("summary.json", json.dumps({"pages_scraped": 1, "issues": []}))
+        zf.writestr("html/0001.html", "<html><body><h1>Cloud HTML</h1></body></html>")
+        zf.writestr("screenshots/0001.png", _TINY_PNG)
+        zf.writestr("../escaped.txt", "must not escape run_dir")
+    zip_bytes = artifact_buf.getvalue()
+
+    class _MockGitHubHandler(BaseHTTPRequestHandler):
+        def do_GET(self):
+            if self.path == "/repos/acme/web-scrape/actions/runs/999/artifacts":
+                body = json.dumps(
+                    {"artifacts": [{"id": 555, "name": "scrape-results-999", "expired": False}]}
+                ).encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.end_headers()
+                self.wfile.write(body)
+                return
+            if self.path == "/repos/acme/web-scrape/actions/artifacts/555/zip":
+                self.send_response(200)
+                self.send_header("Content-Type", "application/zip")
+                self.end_headers()
+                self.wfile.write(zip_bytes)
+                return
+            self.send_response(404)
+            self.end_headers()
+
+        def log_message(self, format, *args):
+            return
+
+    gh_server = ThreadingHTTPServer(("127.0.0.1", 0), _MockGitHubHandler)
+    gh_port = gh_server.server_address[1]
+    threading.Thread(target=gh_server.serve_forever, daemon=True).start()
+
+    out_dir = tmp_path / "output"
+    urls_file = tmp_path / "urls.txt"
+    urls_file.write_text("", encoding="utf-8")
+    ui_server, _ = create_ui_server(
+        host="127.0.0.1",
+        port=0,
+        output_dir=out_dir,
+        urls_file=urls_file,
+        github_api_base=f"http://127.0.0.1:{gh_port}",
+    )
+    ui_port = ui_server.server_address[1]
+    threading.Thread(target=ui_server.serve_forever, daemon=True).start()
+    base_ui = f"http://127.0.0.1:{ui_port}"
+
+    try:
+        imp = requests.post(
+            f"{base_ui}/api/cloud/import-run",
+            json={"repo": "acme/web-scrape", "run_id": 999, "token": "test_token"},
+            timeout=10,
+        )
+        assert imp.status_code == 200
+        payload = imp.json()
+        assert payload["run_id"] == 999
+        assert len(payload["pages"]) == 1
+        assert not (out_dir / "cloud_runs" / "escaped.txt").exists()
+
+        assert requests.get(f"{base_ui}/api/cloud/cached", timeout=5).json()["run_ids"] == [999]
+        assert requests.get(f"{base_ui}/api/cloud/download/999/results.csv", timeout=5).status_code == 200
+        assert requests.get(f"{base_ui}/api/cloud/download/999/all.zip", timeout=5).status_code == 200
+        assert requests.get(f"{base_ui}/api/files/cloud_runs/999/screenshots/0001.png", timeout=5).status_code == 200
+
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(headless=True)
+            page = browser.new_page(viewport={"width": 1280, "height": 900})
+            page_errors: list[str] = []
+            page.on("pageerror", lambda exc: page_errors.append(str(exc)))
+            page.goto(base_ui, wait_until="domcontentloaded")
+
+            # Switch to Cloud tab -> should auto-load cached Cloud Run #999 into #ghResultsCard
+            page.click('[data-main-tab="cloud"]')
+            page.wait_for_selector("#ghResultsExplorer:not(.hidden)", timeout=10000)
+            assert "Cloud scraped record visible in browser UI." in page.inner_text("#ghDetailContent")
+            assert page.locator("#ghDlZip").get_attribute("href") == "/api/cloud/download/999/all.zip"
+
+            page.click('[data-gh-detail-tab="screenshot"]')
+            page.wait_for_function(
+                "() => { const img = document.querySelector('#ghDetailContent img'); return Boolean(img && img.complete && img.naturalWidth > 0); }",
+                timeout=5000,
+            )
+
+            page.click('[data-gh-view="all-tables"]')
+            assert "Hits" in page.inner_text("#ghDomainViewContainer")
+
+            assert page_errors == []
+            browser.close()
+    finally:
+        ui_server.shutdown()
+        ui_server.server_close()
+        gh_server.shutdown()
+        gh_server.server_close()

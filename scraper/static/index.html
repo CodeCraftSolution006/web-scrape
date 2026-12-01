@@ -733,12 +733,94 @@
 
     <div class="card">
       <div class="card-header">
-        <h2 class="card-title">Recent GitHub Actions Runs</h2>
+        <div>
+          <h2 class="card-title">Recent GitHub Actions Runs</h2>
+          <p class="hint">Click <strong>Load &amp; View Data</strong> on any completed run to fetch its artifact and view all scraped records right below (or auto-loads when you launch a cloud scrape).</p>
+        </div>
       </div>
       <div id="ghRunsContainer" class="empty-state">
-        Click <strong>Check Recent Runs</strong> to view cloud job status and download links.
+        Loading workflow runs...
       </div>
     </div>
+
+    <section id="ghResultsCard" class="card">
+      <div class="card-header">
+        <div>
+          <h2 id="ghResultsTitle" class="card-title">Cloud Scraped Data &amp; Downloads</h2>
+          <p id="ghResultsSubtitle" class="hint">Launch a cloud scrape or click <strong>Load &amp; View Data</strong> on any completed run above to display all records, screenshots, HTML, and download files here.</p>
+        </div>
+        <div id="ghDownloadBar" class="hidden" style="display:flex; gap:8px; flex-wrap:wrap;">
+          <a id="ghDlZip" class="btn btn-primary-soft" href="#">Download All (ZIP)</a>
+          <a id="ghDlJson" class="btn" href="#">JSON</a>
+          <a id="ghDlCsv" class="btn" href="#">CSV</a>
+          <a id="ghDlLinks" class="btn" href="#">Links CSV</a>
+          <a id="ghDlImages" class="btn" href="#">Images CSV</a>
+          <a id="ghDlTables" class="btn" href="#">Tables CSV</a>
+        </div>
+      </div>
+
+      <div id="ghMetricsGrid" class="metrics-grid hidden" style="margin-bottom:14px;">
+        <div class="metric"><div class="metric-label">Pages Scraped</div><div id="ghMScraped" class="metric-value">0</div></div>
+        <div class="metric"><div class="metric-label">Total Words</div><div id="ghMWords" class="metric-value">0</div></div>
+        <div class="metric"><div class="metric-label">Links Found</div><div id="ghMLinks" class="metric-value">0</div></div>
+        <div class="metric"><div class="metric-label">Images Found</div><div id="ghMImages" class="metric-value">0</div></div>
+        <div class="metric"><div class="metric-label">Tables Found</div><div id="ghMTables" class="metric-value">0</div></div>
+        <div class="metric"><div class="metric-label">Skipped / Blocked</div><div id="ghMIssues" class="metric-value">0</div></div>
+      </div>
+
+      <div id="ghIssuesPanel" class="hidden" style="margin-bottom:14px;">
+        <div class="banner banner-warn" style="margin-top:0; margin-bottom:10px; display:block;">
+          <strong id="ghIssuesHeadline">Some URLs were skipped or blocked</strong>
+        </div>
+        <div class="data-table-wrap">
+          <table class="data-table">
+            <thead><tr><th>Status</th><th>URL</th><th>Reason</th></tr></thead>
+            <tbody id="ghIssuesTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="ghResultsControls" class="hidden">
+        <div class="view-tabs">
+          <button class="view-tab active" data-gh-view="pages" type="button">Pages Explorer</button>
+          <button class="view-tab" data-gh-view="all-tables" type="button">All Domain Tables</button>
+          <button class="view-tab" data-gh-view="all-links" type="button">All Domain Links</button>
+          <button class="view-tab" data-gh-view="all-images" type="button">All Domain Images</button>
+          <button class="view-tab" data-gh-view="domain-summary" type="button">Domain Summary</button>
+        </div>
+
+        <div style="margin-bottom:12px; display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+          <input id="ghSearchResults" type="text" placeholder="Search cloud scraped pages, URLs, text, tables, or links..." style="max-width:440px;" />
+          <span id="ghResultsCountLabel" class="hint" style="margin:0;"></span>
+        </div>
+      </div>
+
+      <div id="ghResultsEmpty" class="empty-state">
+        No cloud run loaded yet. Enter your GitHub Token above and click <strong>Load &amp; View Data</strong> on a completed run (or click <strong>Launch Cloud Scrape</strong>).
+      </div>
+
+      <div id="ghResultsExplorer" class="explorer hidden">
+        <div id="ghPageList" class="page-list"></div>
+        <div class="detail-pane">
+          <div>
+            <h3 id="ghDetailTitle" style="margin:0 0 4px; font-size:16px;"></h3>
+            <a id="ghDetailUrl" href="#" target="_blank" rel="noopener noreferrer" style="font-size:13px; color:var(--primary); word-break:break-all;"></a>
+          </div>
+          <div class="subtabs">
+            <button class="subtab active" data-gh-detail-tab="overview" type="button">Text &amp; Info</button>
+            <button class="subtab" data-gh-detail-tab="facts" type="button">Facts, Lists &amp; Meta</button>
+            <button class="subtab" data-gh-detail-tab="tables" type="button">Tables</button>
+            <button class="subtab" data-gh-detail-tab="links" type="button">Links</button>
+            <button class="subtab" data-gh-detail-tab="images" type="button">Images</button>
+            <button class="subtab" data-gh-detail-tab="screenshot" type="button">Screenshot</button>
+            <button class="subtab" data-gh-detail-tab="html" type="button">HTML Snapshot</button>
+          </div>
+          <div id="ghDetailContent"></div>
+        </div>
+      </div>
+
+      <div id="ghDomainViewContainer" class="hidden"></div>
+    </section>
   </section>
 
   <script>
@@ -776,6 +858,25 @@
       el.classList.add("hidden");
     }
 
+    const cloudState = {
+      runId: null,
+      artifactName: "",
+      filePrefix: "",
+      pages: [],
+      domainOverview: [],
+      issues: [],
+      summary: null,
+      filteredPages: [],
+      selectedIndex: 0,
+      activeView: "pages",
+      activeDetailTab: "overview",
+      domainLinkScope: "all",
+      cachedRunIds: new Set(),
+      latestRuns: [],
+      watchTimer: null,
+      watchingAfterRunId: null,
+    };
+
     // Main top-level tab switching
     document.querySelectorAll("[data-main-tab]").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -784,6 +885,9 @@
         const tab = btn.getAttribute("data-main-tab");
         $("tab-local").classList.toggle("hidden", tab !== "local");
         $("tab-cloud").classList.toggle("hidden", tab !== "cloud");
+        if (tab === "cloud") {
+          refreshCachedCloudRuns().then(() => fetchGitHubRuns());
+        }
       });
     });
 
@@ -1132,16 +1236,11 @@
       renderPageDetail();
     }
 
-    function renderPageDetail() {
-      const page = state.filteredPages[state.selectedIndex];
+    function renderPageDetailInto(page, tab, titleEl, urlEl, container, filePrefix = "") {
       if (!page) return;
-
-      $("detailTitle").textContent = page.title || "(Untitled Page)";
-      $("detailUrl").textContent = page.final_url || page.url || "";
-      $("detailUrl").href = page.final_url || page.url || "#";
-
-      const container = $("detailContent");
-      const tab = state.activeDetailTab;
+      titleEl.textContent = page.title || "(Untitled Page)";
+      urlEl.textContent = page.final_url || page.url || "";
+      urlEl.href = page.final_url || page.url || "#";
 
       if (tab === "overview") {
         const meta = page.meta || {};
@@ -1284,7 +1383,7 @@
           container.innerHTML = `<div class="empty-state">No screenshot captured for this page.</div>`;
           return;
         }
-        const shotUrl = `/api/files/${page.screenshot_file}`;
+        const shotUrl = `/api/files/${filePrefix}${page.screenshot_file}`;
         container.innerHTML = `
           <div style="margin-bottom:8px;">
             <a class="btn btn-sm" href="${escapeHtml(shotUrl)}" target="_blank" rel="noopener noreferrer">Open Full Screenshot</a>
@@ -1295,7 +1394,7 @@
           container.innerHTML = `<div class="empty-state">No HTML snapshot saved for this page.</div>`;
           return;
         }
-        const htmlUrl = `/api/files/${page.html_file}`;
+        const htmlUrl = `/api/files/${filePrefix}${page.html_file}`;
         container.innerHTML = `
           <div style="margin-bottom:8px; display:flex; gap:8px;">
             <a class="btn btn-sm" href="${escapeHtml(htmlUrl)}" download>Download HTML</a>
@@ -1305,9 +1404,20 @@
       }
     }
 
-    function renderAllDomainTables(box, query) {
+    function renderPageDetail() {
+      renderPageDetailInto(
+        state.filteredPages[state.selectedIndex],
+        state.activeDetailTab,
+        $("detailTitle"),
+        $("detailUrl"),
+        $("detailContent"),
+        ""
+      );
+    }
+
+    function renderAllDomainTablesInto(pages, box, query) {
       const blocks = [];
-      for (const p of state.pages) {
+      for (const p of pages) {
         for (const tbl of p.tables || []) {
           const textBlob = [p.title, p.url, tbl.caption, ...(tbl.headers || []), ...(tbl.rows || []).flat()].join(" ").toLowerCase();
           if (query && !textBlob.includes(query)) continue;
@@ -1332,9 +1442,13 @@
         : `<div class="empty-state">No HTML tables found across the scraped domain pages.</div>`;
     }
 
-    function renderAllDomainLinks(box, query) {
+    function renderAllDomainTables(box, query) {
+      renderAllDomainTablesInto(state.pages, box, query);
+    }
+
+    function renderAllDomainLinksInto(pages, box, query, scopeObj) {
       const unique = new Map();
-      for (const p of state.pages) {
+      for (const p of pages) {
         for (const l of p.links || []) {
           if (!unique.has(l.url)) {
             unique.set(l.url, { ...l, foundOn: p.url });
@@ -1342,17 +1456,17 @@
         }
       }
       const allLinks = Array.from(unique.values()).filter((l) => {
-        if (state.domainLinkScope === "internal" && !l.is_internal) return false;
-        if (state.domainLinkScope === "external" && l.is_internal) return false;
+        if (scopeObj.domainLinkScope === "internal" && !l.is_internal) return false;
+        if (scopeObj.domainLinkScope === "external" && l.is_internal) return false;
         if (!query) return true;
         return (l.url || "").toLowerCase().includes(query) || (l.text || "").toLowerCase().includes(query);
       });
 
       const controls = `
         <div class="preset-row" style="margin-bottom:10px;">
-          <button class="preset-pill ${state.domainLinkScope === "all" ? "active" : ""}" data-link-scope="all" type="button">All (${unique.size})</button>
-          <button class="preset-pill ${state.domainLinkScope === "internal" ? "active" : ""}" data-link-scope="internal" type="button">Internal Only</button>
-          <button class="preset-pill ${state.domainLinkScope === "external" ? "active" : ""}" data-link-scope="external" type="button">External Only</button>
+          <button class="preset-pill ${scopeObj.domainLinkScope === "all" ? "active" : ""}" data-link-scope="all" type="button">All (${unique.size})</button>
+          <button class="preset-pill ${scopeObj.domainLinkScope === "internal" ? "active" : ""}" data-link-scope="internal" type="button">Internal Only</button>
+          <button class="preset-pill ${scopeObj.domainLinkScope === "external" ? "active" : ""}" data-link-scope="external" type="button">External Only</button>
         </div>`;
 
       if (!allLinks.length) {
@@ -1376,15 +1490,19 @@
 
       box.querySelectorAll("[data-link-scope]").forEach((btn) => {
         btn.addEventListener("click", () => {
-          state.domainLinkScope = btn.getAttribute("data-link-scope");
-          renderAllDomainLinks(box, query);
+          scopeObj.domainLinkScope = btn.getAttribute("data-link-scope");
+          renderAllDomainLinksInto(pages, box, query, scopeObj);
         });
       });
     }
 
-    function renderAllDomainImages(box, query) {
+    function renderAllDomainLinks(box, query) {
+      renderAllDomainLinksInto(state.pages, box, query, state);
+    }
+
+    function renderAllDomainImagesInto(pages, box, query) {
       const unique = new Map();
-      for (const p of state.pages) {
+      for (const p of pages) {
         for (const img of p.images || []) {
           if (!unique.has(img.src)) unique.set(img.src, { ...img, pageUrl: p.url });
         }
@@ -1410,11 +1528,15 @@
         .join("")}</div>`;
     }
 
-    function renderDomainSummary(box) {
-      let overview = state.domainOverview;
+    function renderAllDomainImages(box, query) {
+      renderAllDomainImagesInto(state.pages, box, query);
+    }
+
+    function renderDomainSummaryInto(pages, overviewIn, box) {
+      let overview = overviewIn;
       if (!overview || !overview.length) {
         const byHost = new Map();
-        for (const p of state.pages) {
+        for (const p of pages) {
           let host = "unknown";
           try { host = new URL(p.final_url || p.url).hostname; } catch {}
           if (!byHost.has(host)) {
@@ -1460,6 +1582,10 @@
         </div>`;
     }
 
+    function renderDomainSummary(box) {
+      renderDomainSummaryInto(state.pages, state.domainOverview, box);
+    }
+
     $("searchResults").addEventListener("input", renderResultsView);
     $("refreshResultsBtn").addEventListener("click", loadResults);
 
@@ -1502,50 +1628,334 @@
       }
     }
 
+    // Cloud results explorer tabs & search
+    document.querySelectorAll("[data-gh-view]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("[data-gh-view]").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        cloudState.activeView = btn.getAttribute("data-gh-view");
+        renderCloudResults();
+      });
+    });
+
+    document.querySelectorAll("[data-gh-detail-tab]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("[data-gh-detail-tab]").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        cloudState.activeDetailTab = btn.getAttribute("data-gh-detail-tab");
+        renderCloudPageDetail();
+      });
+    });
+
+    $("ghSearchResults").addEventListener("input", renderCloudResults);
+
+    function applyCloudPayload(data) {
+      cloudState.runId = data.run_id;
+      cloudState.artifactName = data.artifact_name || `scrape-results-${data.run_id}`;
+      cloudState.filePrefix = data.file_prefix || `cloud_runs/${data.run_id}/`;
+      cloudState.pages = data.pages || [];
+      cloudState.domainOverview = data.domain_overview || [];
+      cloudState.issues = data.issues || [];
+      cloudState.summary = data.summary || null;
+      cloudState.selectedIndex = 0;
+      cloudState.cachedRunIds.add(Number(data.run_id));
+
+      $("ghResultsTitle").textContent = `Cloud Run #${data.run_id} — Scraped Data & Downloads`;
+      const seeds = (data.metadata && data.metadata.seed_urls) || (data.summary && data.summary.seed_urls) || [];
+      $("ghResultsSubtitle").textContent = seeds.length
+        ? `Target: ${seeds.join(", ")} (Artifact: ${cloudState.artifactName})`
+        : `Artifact: ${cloudState.artifactName}`;
+
+      const dlBase = `/api/cloud/download/${data.run_id}`;
+      $("ghDlZip").href = `${dlBase}/all.zip`;
+      $("ghDlJson").href = `${dlBase}/results.json`;
+      $("ghDlCsv").href = `${dlBase}/results.csv`;
+      $("ghDlLinks").href = `${dlBase}/links.csv`;
+      $("ghDlImages").href = `${dlBase}/images.csv`;
+      $("ghDlTables").href = `${dlBase}/tables.csv`;
+      $("ghDownloadBar").classList.remove("hidden");
+
+      const totalWords = cloudState.pages.reduce((acc, p) => acc + (p.word_count || 0), 0);
+      const totalLinks = cloudState.pages.reduce((acc, p) => acc + (p.links || []).length, 0);
+      const totalImages = cloudState.pages.reduce((acc, p) => acc + (p.images || []).length, 0);
+      const totalTables = cloudState.pages.reduce((acc, p) => acc + (p.tables || []).length, 0);
+
+      $("ghMScraped").textContent = cloudState.pages.length;
+      $("ghMWords").textContent = totalWords;
+      $("ghMLinks").textContent = totalLinks;
+      $("ghMImages").textContent = totalImages;
+      $("ghMTables").textContent = totalTables;
+      $("ghMIssues").textContent = cloudState.issues.length;
+      $("ghMetricsGrid").classList.remove("hidden");
+
+      if (cloudState.issues.length) {
+        $("ghIssuesPanel").classList.remove("hidden");
+        $("ghIssuesHeadline").textContent = `${cloudState.issues.length} URL(s) were skipped, blocked, or errored in this cloud run`;
+        $("ghIssuesTableBody").innerHTML = cloudState.issues
+          .slice(0, 100)
+          .map(
+            (i) => `<tr><td><span class="badge">${escapeHtml(i.status)}</span></td><td style="word-break:break-all;">${escapeHtml(i.url)}</td><td>${escapeHtml(i.reason)}</td></tr>`
+          )
+          .join("");
+      } else {
+        $("ghIssuesPanel").classList.add("hidden");
+      }
+
+      $("ghResultsControls").classList.toggle("hidden", cloudState.pages.length === 0);
+      renderCloudResults();
+    }
+
+    function renderCloudPageDetail() {
+      renderPageDetailInto(
+        cloudState.filteredPages[cloudState.selectedIndex],
+        cloudState.activeDetailTab,
+        $("ghDetailTitle"),
+        $("ghDetailUrl"),
+        $("ghDetailContent"),
+        cloudState.filePrefix
+      );
+    }
+
+    function renderCloudResults() {
+      const query = $("ghSearchResults").value.trim().toLowerCase();
+      cloudState.filteredPages = cloudState.pages.filter((p) => {
+        if (!query) return true;
+        return (
+          (p.title || "").toLowerCase().includes(query) ||
+          (p.url || "").toLowerCase().includes(query) ||
+          (p.text || "").toLowerCase().includes(query)
+        );
+      });
+      $("ghResultsCountLabel").textContent = `${cloudState.filteredPages.length} of ${cloudState.pages.length} page(s)`;
+
+      if (cloudState.pages.length === 0) {
+        $("ghResultsExplorer").classList.add("hidden");
+        $("ghDomainViewContainer").classList.add("hidden");
+        $("ghResultsEmpty").classList.remove("hidden");
+        $("ghResultsEmpty").innerHTML = cloudState.issues.length
+          ? `0 pages were scraped in Cloud Run #${escapeHtml(cloudState.runId)} — see the warnings table above for the exact reason.`
+          : "No cloud run loaded yet. Enter your GitHub Token above and click <strong>Load &amp; View Data</strong> on a completed run.";
+        return;
+      }
+
+      if (cloudState.activeView === "pages") {
+        $("ghDomainViewContainer").classList.add("hidden");
+        const empty = cloudState.filteredPages.length === 0;
+        $("ghResultsEmpty").classList.toggle("hidden", !empty);
+        $("ghResultsExplorer").classList.toggle("hidden", empty);
+        if (empty) {
+          $("ghResultsEmpty").textContent = "No cloud scraped pages match your search filter.";
+          return;
+        }
+        if (cloudState.selectedIndex >= cloudState.filteredPages.length) cloudState.selectedIndex = 0;
+        const listEl = $("ghPageList");
+        listEl.innerHTML = cloudState.filteredPages
+          .map((p, idx) => {
+            const activeClass = idx === cloudState.selectedIndex ? "active" : "";
+            return `
+              <div class="page-item ${activeClass}" data-gh-page-idx="${idx}">
+                <div class="page-item-title">${escapeHtml(p.title || "(Untitled Page)")}</div>
+                <div class="page-item-url">${escapeHtml(p.url || "")}</div>
+                <div class="page-item-badges">
+                  <span class="badge">${p.word_count || 0} words</span>
+                  <span class="badge">${(p.links || []).length} links</span>
+                  <span class="badge">${(p.images || []).length} imgs</span>
+                  <span class="badge">${(p.tables || []).length} tables</span>
+                </div>
+              </div>`;
+          })
+          .join("");
+        listEl.querySelectorAll("[data-gh-page-idx]").forEach((el) => {
+          el.addEventListener("click", () => {
+            cloudState.selectedIndex = Number(el.getAttribute("data-gh-page-idx"));
+            renderCloudResults();
+          });
+        });
+        renderCloudPageDetail();
+        return;
+      }
+
+      $("ghResultsEmpty").classList.add("hidden");
+      $("ghResultsExplorer").classList.add("hidden");
+      const box = $("ghDomainViewContainer");
+      box.classList.remove("hidden");
+      if (cloudState.activeView === "all-tables") {
+        renderAllDomainTablesInto(cloudState.pages, box, query);
+      } else if (cloudState.activeView === "all-links") {
+        renderAllDomainLinksInto(cloudState.pages, box, query, cloudState);
+      } else if (cloudState.activeView === "all-images") {
+        renderAllDomainImagesInto(cloudState.pages, box, query);
+      } else if (cloudState.activeView === "domain-summary") {
+        renderDomainSummaryInto(cloudState.pages, cloudState.domainOverview, box);
+      }
+    }
+
+    async function refreshCachedCloudRuns() {
+      try {
+        const res = await fetch("/api/cloud/cached");
+        if (!res.ok) return;
+        const data = await res.json();
+        cloudState.cachedRunIds = new Set((data.run_ids || []).map(Number));
+        if (!cloudState.runId && data.run_ids?.length) {
+          const latestCached = data.run_ids[0];
+          const r = await fetch(`/api/cloud/cached/${latestCached}`);
+          if (r.ok) applyCloudPayload(await r.json());
+        }
+      } catch {}
+    }
+
+    async function importAndDisplayCloudRun(runId, triggerDownloadZip = false) {
+      hideBanner($("ghBanner"));
+      const repo = $("ghRepo").value.trim();
+      const token = $("ghToken").value.trim();
+
+      if (!token && cloudState.cachedRunIds.has(Number(runId))) {
+        const cachedRes = await fetch(`/api/cloud/cached/${runId}`);
+        if (cachedRes.ok) {
+          applyCloudPayload(await cachedRes.json());
+          showBanner($("ghBanner"), "success", `Loaded saved Cloud Run #${runId} data below.`);
+          if (triggerDownloadZip) window.location.href = `/api/cloud/download/${runId}/all.zip`;
+          return;
+        }
+      }
+
+      if (!token) {
+        showBanner($("ghBanner"), "error", "Enter your GitHub Personal Access Token above so the local studio can download and display the cloud artifact.");
+        return;
+      }
+
+      showBanner($("ghBanner"), "info", `Downloading & extracting Cloud Run #${runId} artifact from GitHub Actions...`);
+      try {
+        const res = await fetch("/api/cloud/import-run", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ repo, run_id: Number(runId), token }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || `Failed to import run #${runId}`);
+        applyCloudPayload(data);
+        showBanner(
+          $("ghBanner"),
+          "success",
+          `Loaded Cloud Run #${runId}: ${data.pages.length} page(s) ready below!`
+        );
+        if (triggerDownloadZip) {
+          window.location.href = `/api/cloud/download/${runId}/all.zip`;
+        } else {
+          $("ghResultsCard").scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+      } catch (err) {
+        showBanner($("ghBanner"), "error", err.message);
+      }
+    }
+
+    function stopCloudWatch() {
+      if (cloudState.watchTimer) {
+        clearInterval(cloudState.watchTimer);
+        cloudState.watchTimer = null;
+      }
+      cloudState.watchingAfterRunId = null;
+    }
+
+    function startCloudWatch(previousLatestId) {
+      stopCloudWatch();
+      cloudState.watchingAfterRunId = previousLatestId;
+      let attempts = 0;
+      cloudState.watchTimer = setInterval(async () => {
+        attempts += 1;
+        if (attempts > 180) {
+          stopCloudWatch();
+          return;
+        }
+        const runs = await fetchGitHubRuns(true);
+        if (!runs || !runs.length) return;
+        const target = runs.find((r) => !previousLatestId || r.id > previousLatestId);
+        if (!target) {
+          showBanner($("ghBanner"), "info", "Waiting for GitHub Actions to queue the new cloud scrape run...");
+          return;
+        }
+        if (target.status !== "completed") {
+          showBanner(
+            $("ghBanner"),
+            "info",
+            `Cloud Run #${target.run_number} is currently '${target.status}' on GitHub Ubuntu... auto-loading results as soon as it finishes.`
+          );
+          return;
+        }
+        stopCloudWatch();
+        if (target.conclusion === "success") {
+          await importAndDisplayCloudRun(target.id, false);
+        } else {
+          showBanner(
+            $("ghBanner"),
+            "error",
+            `Cloud Run #${target.run_number} finished with status '${target.conclusion}'. Click Load & View Data to inspect any partial artifact.`
+          );
+        }
+      }, 5000);
+    }
+
     // GitHub Cloud Runner handlers
-    async function fetchGitHubRuns() {
+    async function fetchGitHubRuns(silent = false) {
       const repo = $("ghRepo").value.trim();
       const token = $("ghToken").value.trim();
       const headers = { Accept: "application/vnd.github+json" };
       if (token) headers.Authorization = `Bearer ${token}`;
 
       const container = $("ghRunsContainer");
-      container.textContent = "Loading workflow runs...";
+      if (!silent) container.textContent = "Loading workflow runs...";
       try {
         const res = await fetch(`https://api.github.com/repos/${repo}/actions/runs?per_page=8`, { headers });
         const data = await res.json();
         if (!res.ok) throw new Error(data.message || `GitHub API error (${res.status})`);
         const runs = data.workflow_runs || [];
+        cloudState.latestRuns = runs;
         if (!runs.length) {
           container.innerHTML = `<div class="empty-state">No workflow runs found yet.</div>`;
-          return;
+          return runs;
         }
         const rows = runs
-          .map(
-            (r) => `
+          .map((r) => {
+            const isDone = r.status === "completed";
+            const actionsHtml = isDone
+              ? `
+                <button class="btn btn-sm btn-primary" data-cloud-load="${r.id}" type="button">Load &amp; View Data</button>
+                <button class="btn btn-sm" data-cloud-zip="${r.id}" type="button">Download ZIP</button>
+                <a class="btn btn-sm" href="${escapeHtml(r.html_url)}" target="_blank" rel="noopener noreferrer">GitHub ↗</a>`
+              : `<span class="badge">${escapeHtml(r.status)}...</span> <a class="btn btn-sm" href="${escapeHtml(r.html_url)}" target="_blank" rel="noopener noreferrer">Watch on GitHub ↗</a>`;
+            return `
               <tr>
                 <td>#${r.run_number}</td>
                 <td>${escapeHtml(r.name)}</td>
                 <td><span class="badge">${escapeHtml(r.event)}</span></td>
-                <td><strong>${escapeHtml(r.status)}</strong> / ${escapeHtml(r.conclusion || "pending")}</td>
+                <td><strong>${escapeHtml(r.status)}</strong> / ${escapeHtml(r.conclusion || "running")}</td>
                 <td>${escapeHtml(new Date(r.created_at).toLocaleString())}</td>
-                <td><a href="${escapeHtml(r.html_url)}" target="_blank" rel="noopener noreferrer">Open Run &amp; Artifacts</a></td>
-              </tr>`
-          )
+                <td style="display:flex; gap:6px; flex-wrap:wrap;">${actionsHtml}</td>
+              </tr>`;
+          })
           .join("");
         container.innerHTML = `
           <div class="data-table-wrap">
             <table class="data-table">
-              <thead><tr><th>#</th><th>Workflow</th><th>Trigger</th><th>Status</th><th>Started</th><th>Link</th></tr></thead>
+              <thead><tr><th>#</th><th>Workflow</th><th>Trigger</th><th>Status</th><th>Started</th><th>Actions &amp; Results</th></tr></thead>
               <tbody>${rows}</tbody>
             </table>
           </div>`;
+
+        container.querySelectorAll("[data-cloud-load]").forEach((btn) => {
+          btn.addEventListener("click", () => importAndDisplayCloudRun(btn.getAttribute("data-cloud-load"), false));
+        });
+        container.querySelectorAll("[data-cloud-zip]").forEach((btn) => {
+          btn.addEventListener("click", () => importAndDisplayCloudRun(btn.getAttribute("data-cloud-zip"), true));
+        });
+        return runs;
       } catch (err) {
         container.innerHTML = `<div class="banner banner-error">${escapeHtml(err.message)}</div>`;
+        return [];
       }
     }
 
-    $("ghRefreshRunsBtn").addEventListener("click", fetchGitHubRuns);
+    $("ghRefreshRunsBtn").addEventListener("click", () => fetchGitHubRuns(false));
 
     $("ghRunBtn").addEventListener("click", async () => {
       hideBanner($("ghBanner"));
@@ -1555,6 +1965,9 @@
         showBanner($("ghBanner"), "error", "Please enter both the GitHub repository (owner/repo) and a GitHub Personal Access Token.");
         return;
       }
+      const existing = await fetchGitHubRuns(true);
+      const prevLatestId = existing.length ? existing[0].id : 0;
+
       try {
         const res = await fetch(`https://api.github.com/repos/${repo}/actions/workflows/scraper.yml/dispatches`, {
           method: "POST",
@@ -1581,8 +1994,12 @@
           const data = await res.json().catch(() => ({}));
           throw new Error(data.message || `Failed to trigger workflow (${res.status})`);
         }
-        showBanner($("ghBanner"), "success", "Cloud scrape launched on GitHub Actions! Refreshing runs list...");
-        setTimeout(fetchGitHubRuns, 2000);
+        showBanner(
+          $("ghBanner"),
+          "info",
+          "Cloud scrape launched on GitHub Actions! Watching progress and auto-loading all scraped records here once complete..."
+        );
+        startCloudWatch(prevLatestId);
       } catch (err) {
         showBanner($("ghBanner"), "error", err.message);
       }
