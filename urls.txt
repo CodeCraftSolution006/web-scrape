@@ -1,0 +1,4 @@
+# Add one URL per line (http:// or https://).
+# Lines starting with # and blank lines are ignored.
+# Example:
+https://example.com
