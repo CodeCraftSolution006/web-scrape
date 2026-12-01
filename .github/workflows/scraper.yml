@@ -61,7 +61,7 @@ on:
         type: string
         default: "1.0"
       respect_robots:
-        description: "Respect robots.txt and Crawl-delay rules"
+        description: "Respect robots.txt and Crawl-delay rules (sites disallowing bots like IMDb will be skipped)"
         required: false
         type: boolean
         default: true
@@ -76,10 +76,10 @@ on:
         type: boolean
         default: true
       resume:
-        description: "Resume from saved progress if available"
+        description: "Resume from saved progress if continuing an interrupted crawl"
         required: false
         type: boolean
-        default: true
+        default: false
       session_id:
         description: "Cache session ID for resuming multi-run crawls"
         required: false
@@ -203,7 +203,7 @@ jobs:
           if [ "${INPUT_SAVE_SCREENSHOTS:-true}" = "false" ]; then
             args+=(--no-screenshots)
           fi
-          if [ "${INPUT_RESUME:-true}" = "false" ] || [ "${GITHUB_EVENT_NAME}" != "workflow_dispatch" ]; then
+          if [ "${INPUT_RESUME:-false}" != "true" ] || [ "${GITHUB_EVENT_NAME}" != "workflow_dispatch" ]; then
             args+=(--no-resume)
           fi
 

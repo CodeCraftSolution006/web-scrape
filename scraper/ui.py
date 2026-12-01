@@ -74,6 +74,7 @@ class UIJobManager:
         self._stop_reason: str | None = None
         self._error: str | None = None
         self._stats: dict[str, int] = {}
+        self._issues: list[dict[str, str]] = []
         self._queue_size = 0
         self._elapsed_seconds = 0.0
         self._logs: deque[str] = deque(maxlen=250)
@@ -148,6 +149,7 @@ class UIJobManager:
                 "stop_reason": self._stop_reason,
                 "error": self._error,
                 "stats": dict(self._stats),
+                "issues": list(self._issues),
                 "queue_size": self._queue_size,
                 "elapsed_seconds": self._elapsed_seconds,
                 "logs": list(self._logs),
@@ -213,6 +215,7 @@ class UIJobManager:
             self._stop_reason = None
             self._error = None
             self._stats = {}
+            self._issues = []
             self._queue_size = len(urls)
             self._elapsed_seconds = 0.0
             self._summary = None
@@ -226,6 +229,8 @@ class UIJobManager:
                 self._current_url = str(snapshot.get("current_url", ""))
                 self._queue_size = int(snapshot.get("queue_size", 0))
                 self._stats = dict(snapshot.get("stats", {}))
+                if "issues" in snapshot:
+                    self._issues = list(snapshot.get("issues", []))
                 self._elapsed_seconds = float(snapshot.get("elapsed_seconds", 0.0))
 
         def _worker() -> None:
@@ -241,6 +246,7 @@ class UIJobManager:
                     self._summary = summary
                     self._stop_reason = str(summary.get("stop_reason", "completed"))
                     self._stats = dict(summary.get("stats", {}))
+                    self._issues = list(summary.get("issues", []))
                     self._queue_size = int(summary.get("pending_queue_count", 0))
                     self._elapsed_seconds = float(summary.get("elapsed_seconds", 0.0))
                     self._phase = "finished"
@@ -286,9 +292,13 @@ class UIJobManager:
         if not is_running and results_path.exists():
             try:
                 data = json.loads(results_path.read_text(encoding="utf-8"))
+                issues = data.get("issues")
+                if issues is None and summary:
+                    issues = summary.get("issues", [])
                 return {
                     "metadata": data.get("metadata", {}),
                     "pages": data.get("pages", []),
+                    "issues": issues or [],
                     "summary": summary,
                     "running": False,
                 }
@@ -296,9 +306,12 @@ class UIJobManager:
                 pass
 
         pages = load_page_records(pages_jsonl_path)
+        with self._lock:
+            live_issues = list(self._issues)
         return {
             "metadata": {"total_pages": len(pages)},
             "pages": pages,
+            "issues": live_issues or (summary.get("issues", []) if summary else []),
             "summary": summary,
             "running": is_running,
         }
@@ -334,21 +347,27 @@ def _make_handler(manager: UIJobManager) -> type[BaseHTTPRequestHandler]:
     class _UIRequestHandler(BaseHTTPRequestHandler):
         def _send_json(self, status: int, payload: Any) -> None:
             body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
-            self.send_response(status)
-            self.send_header("Content-Type", "application/json; charset=utf-8")
-            self.send_header("Content-Length", str(len(body)))
-            self.send_header("Cache-Control", "no-store")
-            self.end_headers()
-            self.wfile.write(body)
+            try:
+                self.send_response(status)
+                self.send_header("Content-Type", "application/json; charset=utf-8")
+                self.send_header("Content-Length", str(len(body)))
+                self.send_header("Cache-Control", "no-store")
+                self.end_headers()
+                self.wfile.write(body)
+            except (BrokenPipeError, ConnectionAbortedError, ConnectionResetError):
+                pass
 
         def _send_bytes(self, status: int, content_type: str, data: bytes, download_name: str | None = None) -> None:
-            self.send_response(status)
-            self.send_header("Content-Type", content_type)
-            self.send_header("Content-Length", str(len(data)))
-            if download_name:
-                self.send_header("Content-Disposition", f'attachment; filename="{download_name}"')
-            self.end_headers()
-            self.wfile.write(data)
+            try:
+                self.send_response(status)
+                self.send_header("Content-Type", content_type)
+                self.send_header("Content-Length", str(len(data)))
+                if download_name:
+                    self.send_header("Content-Disposition", f'attachment; filename="{download_name}"')
+                self.end_headers()
+                self.wfile.write(data)
+            except (BrokenPipeError, ConnectionAbortedError, ConnectionResetError):
+                pass
 
         def _read_json_body(self) -> dict[str, Any]:
             length = int(self.headers.get("Content-Length", "0") or 0)

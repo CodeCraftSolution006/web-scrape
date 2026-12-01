@@ -87,7 +87,9 @@ def test_robots_checker_respects_disallow_and_crawl_delay():
     try:
         checker = RobotsChecker(user_agent="TestBot/1.0")
         assert checker.is_allowed(f"http://127.0.0.1:{port}/public") is True
-        assert checker.is_allowed(f"http://127.0.0.1:{port}/private/secret") is False
+        allowed, reason = checker.check_url(f"http://127.0.0.1:{port}/private/secret")
+        assert allowed is False
+        assert f"http://127.0.0.1:{port}/robots.txt" in reason
         assert checker.get_crawl_delay(f"http://127.0.0.1:{port}/public") == 2.0
     finally:
         server.shutdown()
@@ -129,6 +131,7 @@ def test_state_resume_reconciles_and_exports(tmp_path: Path):
         }
     )
     state.mark_visited("https://example.com/", "ok")
+    state.add_issue("https://example.com/private", "skipped_robots", "disallowed by https://example.com/robots.txt")
     state.save()
 
     resumed = CrawlState.load_or_init(out, ["https://example.com/"], resume=True, session_id="s1")
@@ -146,6 +149,12 @@ def test_state_resume_reconciles_and_exports(tmp_path: Path):
 
     results_data = json.loads((out / "results.json").read_text(encoding="utf-8"))
     assert len(results_data["pages"]) == 1
+    assert results_data["metadata"]["stop_reason"] == "max_pages_reached"
+    assert len(results_data["issues"]) == 1
+    assert "robots.txt" in results_data["issues"][0]["reason"]
+    summary_md = (out / "summary.md").read_text(encoding="utf-8")
+    assert "Skipped / Blocked / Errored URLs" in summary_md
+    assert "https://example.com/private" in summary_md
     with (out / "results.csv").open("r", encoding="utf-8", newline="") as fh:
         rows = list(csv.DictReader(fh))
         assert len(rows) == 1

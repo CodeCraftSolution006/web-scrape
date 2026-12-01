@@ -217,3 +217,57 @@ def test_docs_cloud_ui_loads_without_js_errors():
         assert "GitHub Cloud Web Scraper" in page.inner_text("h1")
         assert errors == []
         browser.close()
+
+
+def test_ui_displays_clear_warning_when_robots_disallows_site(tmp_path: Path):
+    class _DisallowAllHandler(BaseHTTPRequestHandler):
+        def do_GET(self):
+            if self.path == "/robots.txt":
+                self.send_response(200)
+                self.send_header("Content-Type", "text/plain")
+                self.end_headers()
+                self.wfile.write(b"User-agent: *\nDisallow: /\n")
+                return
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html")
+            self.end_headers()
+            self.wfile.write(b"<html><body>Disallowed</body></html>")
+
+        def log_message(self, format, *args):
+            return
+
+    target_server = ThreadingHTTPServer(("127.0.0.1", 0), _DisallowAllHandler)
+    target_port = target_server.server_address[1]
+    threading.Thread(target=target_server.serve_forever, daemon=True).start()
+
+    out_dir = tmp_path / "output"
+    urls_file = tmp_path / "urls.txt"
+    urls_file.write_text("", encoding="utf-8")
+    ui_server, _ = create_ui_server(host="127.0.0.1", port=0, output_dir=out_dir, urls_file=urls_file)
+    ui_port = ui_server.server_address[1]
+    threading.Thread(target=ui_server.serve_forever, daemon=True).start()
+
+    try:
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(headless=True)
+            page = browser.new_page(viewport={"width": 1280, "height": 900})
+            page.goto(f"http://127.0.0.1:{ui_port}", wait_until="domcontentloaded")
+            page.fill("#urlsInput", f"http://127.0.0.1:{target_port}/profile/")
+            page.fill("#delaySeconds", "0")
+            page.click("#startBtn")
+
+            page.wait_for_function(
+                "() => document.getElementById('statusText').textContent === 'Completed (0 pages)'",
+                timeout=20000,
+            )
+            page.wait_for_selector("#issuesPanel:not(.hidden)", timeout=5000)
+            issues_text = page.inner_text("#issuesPanel")
+            assert "robots.txt" in issues_text
+            assert f"http://127.0.0.1:{target_port}/profile/" in issues_text
+            assert "0 pages were extracted" in page.inner_text("#resultsEmpty")
+            browser.close()
+    finally:
+        ui_server.shutdown()
+        ui_server.server_close()
+        target_server.shutdown()
+        target_server.server_close()

@@ -17,6 +17,8 @@ logger = logging.getLogger(__name__)
 class _RobotsPolicy:
     parser: RobotFileParser | None
     allow_all: bool
+    robots_url: str
+    status_note: str = ""
 
 
 class RobotsChecker:
@@ -49,31 +51,43 @@ class RobotsChecker:
                 logger.warning("robots.txt returned %s at %s; disallowing origin.", resp.status_code, robots_url)
                 rp = RobotFileParser()
                 rp.disallow_all = True
-                policy = _RobotsPolicy(parser=rp, allow_all=False)
+                policy = _RobotsPolicy(
+                    parser=rp,
+                    allow_all=False,
+                    robots_url=robots_url,
+                    status_note=f"robots.txt returned HTTP {resp.status_code} at {robots_url}",
+                )
             elif resp.status_code >= 400:
                 # 404/410 and similar mean no robots restrictions per RFC 9309.
-                policy = _RobotsPolicy(parser=None, allow_all=True)
+                policy = _RobotsPolicy(parser=None, allow_all=True, robots_url=robots_url)
             else:
                 rp = RobotFileParser()
                 rp.set_url(robots_url)
                 rp.parse(resp.text.splitlines())
-                policy = _RobotsPolicy(parser=rp, allow_all=False)
+                policy = _RobotsPolicy(parser=rp, allow_all=False, robots_url=robots_url)
         except requests.RequestException as exc:
             logger.warning("Failed to fetch %s (%s); defaulting to allow.", robots_url, exc)
-            policy = _RobotsPolicy(parser=None, allow_all=True)
+            policy = _RobotsPolicy(parser=None, allow_all=True, robots_url=robots_url)
 
         self._cache[origin] = policy
         return policy
 
-    def is_allowed(self, url: str) -> bool:
-        """Return True if fetching url is permitted by robots.txt."""
+    def check_url(self, url: str) -> tuple[bool, str]:
+        """Return (allowed, reason) for fetching url according to robots.txt."""
         origin = get_origin(url)
         policy = self._load_policy(origin)
         if policy.allow_all or policy.parser is None:
-            return True
+            return True, ""
         if policy.parser.disallow_all:
-            return False
-        return bool(policy.parser.can_fetch(self.robots_token, url))
+            return False, policy.status_note or f"disallowed by {policy.robots_url}"
+        if policy.parser.can_fetch(self.robots_token, url):
+            return True, ""
+        return False, f"disallowed by {policy.robots_url} (website policy forbids automated scraping of this path)"
+
+    def is_allowed(self, url: str) -> bool:
+        """Return True if fetching url is permitted by robots.txt."""
+        allowed, _ = self.check_url(url)
+        return allowed
 
     def get_crawl_delay(self, url: str) -> float | None:
         """Return Crawl-delay in seconds for url if specified in robots.txt."""

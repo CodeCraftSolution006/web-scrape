@@ -255,6 +255,22 @@ def _build_summary_markdown(summary: dict[str, Any]) -> str:
         f"- **Elapsed Seconds:** {summary.get('elapsed_seconds', 0.0):.2f}",
         "",
     ]
+
+    issues = summary.get("issues") or []
+    if issues:
+        lines.append("### Skipped / Blocked / Errored URLs")
+        lines.append("")
+        lines.append("| Status | URL | Reason |")
+        lines.append("| --- | --- | --- |")
+        for issue in issues[:50]:
+            status = str(issue.get("status", "")).replace("|", "\\|")
+            url = str(issue.get("url", "")).replace("|", "\\|")
+            reason = str(issue.get("reason", "")).replace("|", "\\|")
+            lines.append(f"| `{status}` | {url} | {reason} |")
+        if len(issues) > 50:
+            lines.append(f"\n_...and {len(issues) - 50} more entries in `summary.json`._")
+        lines.append("")
+
     return "\n".join(lines)
 
 
@@ -274,10 +290,12 @@ def export_all(
             "generated_at": generated_at,
             "session_id": state.session_id,
             "strategy": strategy,
+            "stop_reason": stop_reason,
             "seed_urls": state.seed_urls,
             "total_pages": len(records),
             "stats": state.stats,
         },
+        "issues": state.issues,
         "pages": records,
     }
     _atomic_write_text(

@@ -115,6 +115,7 @@ def run_scraper(
                     "current_url": current_url,
                     "queue_size": len(state.queue),
                     "stats": dict(state.stats),
+                    "issues": list(state.issues),
                     "elapsed_seconds": round(time.monotonic() - run_start, 2),
                 }
             )
@@ -190,11 +191,13 @@ def run_scraper(
 
                 robots_delay: float | None = None
                 if robots_checker is not None:
-                    if not robots_checker.is_allowed(item.url):
-                        logger.info("Skipping disallowed URL per robots.txt: %s", item.url)
+                    allowed, robots_reason = robots_checker.check_url(item.url)
+                    if not allowed:
+                        logger.warning("Skipping %s (%s)", item.url, robots_reason)
                         state.mark_visited(item.url, "skipped_robots")
                         state.stats["pages_skipped_robots"] += 1
-                        state.add_issue(item.url, "skipped_robots", "disallowed_by_robots_txt")
+                        state.add_issue(item.url, "skipped_robots", robots_reason)
+                        _emit_progress(current_url=item.url, phase="running")
                         continue
                     robots_delay = robots_checker.get_crawl_delay(item.url)
 

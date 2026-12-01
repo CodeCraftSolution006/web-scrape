@@ -121,6 +121,7 @@
 
     .status-pill.running { background: var(--primary-soft); color: var(--primary); border-color: #c7d2fe; }
     .status-pill.done { background: var(--success-soft); color: var(--success); border-color: #a7f3d0; }
+    .status-pill.warn { background: var(--warn-soft); color: var(--warn); border-color: #fde68a; }
     .status-pill.error { background: var(--danger-soft); color: var(--danger); border-color: #fecaca; }
 
     .dot {
@@ -595,6 +596,7 @@
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
           <button id="addExampleBtn" class="btn btn-sm" type="button">+ Use example.com</button>
+          <button id="addQuotesBtn" class="btn btn-sm" type="button">+ Try quotes.toscrape.com</button>
           <button id="saveUrlsBtn" class="btn btn-sm" type="button">Save to urls.txt</button>
         </div>
       </div>
@@ -708,8 +710,21 @@
         <div class="metric"><div class="metric-label">Elapsed Time</div><div id="mElapsed" class="metric-value">0s</div></div>
       </div>
 
-      <details style="margin-top:12px;">
-        <summary style="cursor:pointer; font-size:13px; font-weight:600; color:var(--muted);">View Activity Log</summary>
+      <div id="issuesPanel" class="hidden" style="margin-top:14px;">
+        <div class="banner banner-warn" style="margin-top:0; margin-bottom:10px; display:block;">
+          <strong id="issuesHeadline">Some URLs were skipped or blocked</strong>
+          <div id="issuesGuidance" style="font-size:12.5px; margin-top:4px;"></div>
+        </div>
+        <div class="data-table-wrap">
+          <table class="data-table">
+            <thead><tr><th>Status</th><th>URL</th><th>Reason</th></tr></thead>
+            <tbody id="issuesTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <details open style="margin-top:12px;">
+        <summary style="cursor:pointer; font-size:13px; font-weight:600; color:var(--muted);">Activity Log</summary>
         <div id="logBox" class="log-box">No log entries yet.</div>
       </details>
     </section>
@@ -846,6 +861,7 @@
     const state = {
       running: false,
       pages: [],
+      issues: [],
       filteredPages: [],
       selectedIndex: 0,
       activeDetailTab: "overview",
@@ -906,12 +922,11 @@
     });
 
     $("addExampleBtn").addEventListener("click", () => {
-      const current = $("urlsInput").value.trim();
-      if (!current) {
-        $("urlsInput").value = "https://example.com";
-      } else if (!current.includes("https://example.com")) {
-        $("urlsInput").value = current + "\nhttps://example.com";
-      }
+      $("urlsInput").value = "https://example.com";
+    });
+
+    $("addQuotesBtn").addEventListener("click", () => {
+      $("urlsInput").value = "https://quotes.toscrape.com/";
     });
 
     $("saveUrlsBtn").addEventListener("click", async () => {
@@ -993,8 +1008,56 @@
       }
     }
 
+    function renderIssues(issues, pagesScraped) {
+      state.issues = issues || [];
+      const panel = $("issuesPanel");
+      if (!state.issues.length) {
+        panel.classList.add("hidden");
+        return;
+      }
+      panel.classList.remove("hidden");
+      const robotsCount = state.issues.filter((i) => i.status === "skipped_robots").length;
+      const blockedCount = state.issues.filter((i) => i.status === "blocked").length;
+
+      $("issuesHeadline").textContent =
+        pagesScraped === 0
+          ? `0 pages scraped — ${state.issues.length} URL(s) were skipped, blocked, or errored`
+          : `${state.issues.length} URL(s) were skipped, blocked, or errored during this run`;
+
+      const notes = [];
+      if (robotsCount > 0) {
+        notes.push("Skipped by robots.txt because the website's robots.txt policy forbids automated scraping of those paths.");
+      }
+      if (blockedCount > 0) {
+        notes.push("Blocked by anti-bot, CAPTCHA, or access restrictions (this scraper respects restrictions rather than bypassing them).");
+      }
+      $("issuesGuidance").textContent = notes.join(" ") || "Review the exact status and reason for each URL below.";
+
+      const labels = {
+        skipped_robots: "Skipped (robots.txt)",
+        blocked: "Blocked (Access/Anti-bot)",
+        error: "Error",
+        non_html: "Non-HTML",
+      };
+      $("issuesTableBody").innerHTML = state.issues
+        .slice(0, 100)
+        .map(
+          (item) => `
+            <tr>
+              <td><span class="badge">${escapeHtml(labels[item.status] || item.status)}</span></td>
+              <td style="word-break:break-all;">${escapeHtml(item.url)}</td>
+              <td>${escapeHtml(item.reason)}</td>
+            </tr>`
+        )
+        .join("");
+    }
+
     function applyStatus(status) {
       const pill = $("statusPill");
+      const stats = status.stats || {};
+      const issues = status.issues || (status.summary && status.summary.issues) || [];
+      const scrapedCount = stats.pages_scraped ?? 0;
+
       pill.className = "status-pill";
       if (status.running) {
         pill.classList.add("running");
@@ -1003,8 +1066,13 @@
         pill.classList.add("error");
         $("statusText").textContent = "Error";
       } else if (status.phase === "finished") {
-        pill.classList.add("done");
-        $("statusText").textContent = "Completed";
+        if (scrapedCount === 0 && issues.length > 0) {
+          pill.classList.add("warn");
+          $("statusText").textContent = "Completed (0 pages)";
+        } else {
+          pill.classList.add("done");
+          $("statusText").textContent = "Completed";
+        }
       } else {
         $("statusText").textContent = "Ready";
       }
@@ -1013,8 +1081,7 @@
         showBanner($("formErrorBanner"), "error", `Run error: ${status.error}`);
       }
 
-      const stats = status.stats || {};
-      $("mScraped").textContent = stats.pages_scraped ?? 0;
+      $("mScraped").textContent = scrapedCount;
       $("mQueue").textContent = status.queue_size ?? 0;
       $("mRobots").textContent = stats.pages_skipped_robots ?? 0;
       $("mDuplicates").textContent = stats.pages_skipped_duplicate ?? 0;
@@ -1024,7 +1091,15 @@
       if (status.running && status.current_url) {
         $("currentUrlLabel").textContent = `Visiting: ${status.current_url}`;
       } else if (status.stop_reason) {
-        $("currentUrlLabel").textContent = `Finished (${status.stop_reason}).`;
+        $("currentUrlLabel").textContent =
+          scrapedCount === 0 && issues.length > 0
+            ? `Finished (${status.stop_reason}) — 0 pages extracted; see warnings below.`
+            : `Finished (${status.stop_reason}).`;
+      }
+
+      if (issues.length > 0 || status.phase === "starting" || status.phase === "finished") {
+        renderIssues(issues, scrapedCount);
+        filterAndRenderPages();
       }
 
       const logBox = $("logBox");
@@ -1041,6 +1116,7 @@
       if (!res.ok) return;
       const data = await res.json();
       state.pages = data.pages || [];
+      const issues = data.issues || (data.summary && data.summary.issues) || [];
       if (data.summary && !state.running) {
         const s = data.summary.stats || {};
         $("mScraped").textContent = s.pages_scraped ?? state.pages.length;
@@ -1050,6 +1126,7 @@
         $("mBlocked").textContent = s.pages_blocked ?? 0;
         $("mElapsed").textContent = `${Number(data.summary.elapsed_seconds || 0).toFixed(1)}s`;
       }
+      renderIssues(issues, state.pages.length);
       filterAndRenderPages();
     }
 
@@ -1069,7 +1146,18 @@
       const empty = state.filteredPages.length === 0;
       $("resultsEmpty").classList.toggle("hidden", !empty);
       $("resultsExplorer").classList.toggle("hidden", empty);
-      if (empty) return;
+      if (empty) {
+        if (state.pages.length === 0 && state.issues.length > 0) {
+          $("resultsEmpty").innerHTML =
+            `0 pages were extracted from the last run because <strong>${state.issues.length} URL(s)</strong> were skipped or blocked. See the <strong>warnings table</strong> in Live Progress above for the exact reason.`;
+        } else if (state.pages.length > 0 && query) {
+          $("resultsEmpty").textContent = "No scraped pages match your search filter.";
+        } else {
+          $("resultsEmpty").innerHTML =
+            "No scraped pages loaded yet. Enter a URL above and click <strong>Start Scraping</strong>.";
+        }
+        return;
+      }
 
       if (state.selectedIndex >= state.filteredPages.length) {
         state.selectedIndex = 0;
