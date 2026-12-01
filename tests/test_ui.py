@@ -86,7 +86,9 @@ def test_ui_api_endpoints_and_downloads(tmp_path: Path):
     base_ui = f"http://127.0.0.1:{ui_port}"
 
     try:
-        assert requests.get(f"{base_ui}/api/health", timeout=5).json() == {"ok": True}
+        health = requests.get(f"{base_ui}/api/health", timeout=5).json()
+        assert health["ok"] is True
+        assert health["cloud_import"] is True
         defaults = requests.get(f"{base_ui}/api/defaults", timeout=5).json()
         assert defaults["urls"] == [f"http://127.0.0.1:{target_port}/"]
 

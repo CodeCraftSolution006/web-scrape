@@ -539,7 +539,7 @@ def _make_handler(manager: UIJobManager) -> type[BaseHTTPRequestHandler]:
                 return
 
             if path == "/api/health":
-                self._send_json(HTTPStatus.OK, {"ok": True})
+                self._send_json(HTTPStatus.OK, {"ok": True, "api_version": 2, "cloud_import": True})
                 return
 
             if path == "/api/defaults":
@@ -709,7 +709,15 @@ def serve_ui(
     open_browser: bool = True,
 ) -> None:
     """Start the local Web UI and block until interrupted."""
-    server, _ = create_ui_server(host=host, port=port, output_dir=output_dir, urls_file=urls_file)
+    try:
+        server, _ = create_ui_server(host=host, port=port, output_dir=output_dir, urls_file=urls_file)
+    except OSError as exc:
+        print(
+            f"Could not bind http://{host}:{port} ({exc}).\n"
+            f"Another Web Scraper Studio server is likely already running on port {port}.\n"
+            f"Close the older terminal window first, or run: python app.py --port {port + 1}"
+        )
+        raise SystemExit(1)
     actual_port = server.server_address[1]
     url = f"http://{host}:{actual_port}"
     print(f"Web Scraper UI running at {url} (Press Ctrl+C to quit)")

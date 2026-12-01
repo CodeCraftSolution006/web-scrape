@@ -1832,7 +1832,14 @@
           body: JSON.stringify({ repo, run_id: Number(runId), token }),
         });
         const data = await res.json();
-        if (!res.ok) throw new Error(data.error || `Failed to import run #${runId}`);
+        if (!res.ok) {
+          if (res.status === 404 && data.error === "Not found") {
+            throw new Error(
+              "An older Web Scraper Studio server is still running on this port. Close the old terminal window, restart Start Scraper UI.bat (or python app.py), and refresh this page."
+            );
+          }
+          throw new Error(data.error || `Failed to import run #${runId}`);
+        }
         applyCloudPayload(data);
         showBanner(
           $("ghBanner"),
