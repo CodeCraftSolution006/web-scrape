@@ -1,0 +1,1373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Web Scraper Studio</title>
+  <style>
+    :root {
+      --bg: #f4f6fb;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --primary: #4f46e5;
+      --primary-hover: #4338ca;
+      --primary-soft: #eef2ff;
+      --success: #059669;
+      --success-soft: #ecfdf5;
+      --warn: #d97706;
+      --warn-soft: #fffbeb;
+      --danger: #dc2626;
+      --danger-soft: #fef2f2;
+      --radius: 12px;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 4px 16px rgba(15, 23, 42, 0.04);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #4f46e5, #0ea5e9);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      font-size: 18px;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .brand p {
+      margin: 0;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .nav-tabs {
+      display: flex;
+      gap: 8px;
+      background: var(--surface-alt);
+      padding: 4px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+
+    .nav-tab {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 13px;
+      padding: 8px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .nav-tab.active {
+      background: var(--surface);
+      color: var(--primary);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+
+    .status-pill.running { background: var(--primary-soft); color: var(--primary); border-color: #c7d2fe; }
+    .status-pill.done { background: var(--success-soft); color: var(--success); border-color: #a7f3d0; }
+    .status-pill.error { background: var(--danger-soft); color: var(--danger); border-color: #fecaca; }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+    .status-pill.running .dot { animation: pulse 1.1s infinite ease-in-out; }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+    .container {
+      max-width: 1280px;
+      margin: 24px auto;
+      padding: 0 20px 48px;
+      display: grid;
+      gap: 20px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 20px 22px;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .step-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .hint {
+      margin: 4px 0 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    textarea, input[type="text"], input[type="number"], input[type="password"], select {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 10px 12px;
+      font-size: 14px;
+      font-family: inherit;
+      color: var(--text);
+      background: var(--surface);
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    textarea:focus, input:focus, select:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.14);
+    }
+
+    textarea {
+      min-height: 92px;
+      resize: vertical;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 13px;
+    }
+
+    label.field-label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: var(--text);
+    }
+
+    .strategy-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .strategy-card {
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      background: var(--surface);
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+    }
+
+    .strategy-card:hover { border-color: #cbd5e1; }
+    .strategy-card.selected {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+    .strategy-card input { margin-top: 3px; accent-color: var(--primary); }
+    .strategy-card strong { display: block; font-size: 14px; margin-bottom: 2px; }
+    .strategy-card span { font-size: 12.5px; color: var(--muted); }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 14px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 14px;
+    }
+
+    .checkbox-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .check-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13.5px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .check-item input { accent-color: var(--primary); width: 16px; height: 16px; }
+
+    details.advanced {
+      margin-top: 14px;
+      border-top: 1px dashed var(--border);
+      padding-top: 12px;
+    }
+
+    details.advanced summary {
+      cursor: pointer;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--primary);
+      user-select: none;
+    }
+
+    .advanced-body {
+      margin-top: 14px;
+      display: grid;
+      gap: 12px;
+    }
+
+    .btn-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 16px;
+    }
+
+    button.btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 600;
+      padding: 10px 16px;
+      border-radius: 9px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      transition: all 0.15s ease;
+      text-decoration: none;
+    }
+
+    button.btn:hover:not(:disabled), a.btn:hover { background: var(--surface-alt); }
+    button.btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    button.btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+    button.btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+    button.btn-danger {
+      background: var(--danger);
+      border-color: var(--danger);
+      color: #fff;
+    }
+    button.btn-danger:hover:not(:disabled) { background: #b91c1c; }
+    button.btn-sm, a.btn-sm { padding: 6px 11px; font-size: 12.5px; border-radius: 7px; }
+    a.btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 7px 12px;
+      border-radius: 8px;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    a.btn-primary-soft {
+      background: var(--primary-soft);
+      color: var(--primary);
+      border-color: #c7d2fe;
+    }
+
+    .banner {
+      padding: 12px 14px;
+      border-radius: 10px;
+      font-size: 13.5px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+    .banner-info { background: var(--primary-soft); border: 1px solid #c7d2fe; color: #312e81; }
+    .banner-warn { background: var(--warn-soft); border: 1px solid #fde68a; color: #78350f; }
+    .banner-error { background: var(--danger-soft); border: 1px solid #fecaca; color: #991b1b; }
+    .banner-success { background: var(--success-soft); border: 1px solid #a7f3d0; color: #065f46; }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 10px;
+    }
+
+    .metric {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+    .metric-label { font-size: 12px; color: var(--muted); font-weight: 600; }
+    .metric-value { font-size: 22px; font-weight: 700; margin-top: 2px; }
+
+    .log-box {
+      margin-top: 12px;
+      background: #0f172a;
+      color: #e2e8f0;
+      border-radius: 9px;
+      padding: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      max-height: 170px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+    }
+
+    .explorer {
+      display: grid;
+      grid-template-columns: 330px 1fr;
+      gap: 16px;
+      min-height: 440px;
+    }
+
+    @media (max-width: 900px) {
+      .explorer { grid-template-columns: 1fr; }
+    }
+
+    .page-list {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow-y: auto;
+      max-height: 540px;
+      background: var(--surface-alt);
+    }
+
+    .page-item {
+      padding: 11px 13px;
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+      transition: background 0.12s ease;
+    }
+    .page-item:last-child { border-bottom: none; }
+    .page-item:hover { background: #f1f5f9; }
+    .page-item.active { background: var(--primary-soft); border-left: 3px solid var(--primary); }
+    .page-item-title { font-weight: 600; font-size: 13.5px; margin-bottom: 2px; word-break: break-word; }
+    .page-item-url { font-size: 12px; color: var(--muted); word-break: break-all; }
+    .page-item-badges { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
+    .badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      color: #334155;
+    }
+
+    .detail-pane {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      background: var(--surface);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .subtabs {
+      display: flex;
+      gap: 6px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    .subtab {
+      border: 1px solid transparent;
+      background: transparent;
+      padding: 6px 12px;
+      border-radius: 7px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .subtab.active {
+      background: var(--primary-soft);
+      color: var(--primary);
+      border-color: #c7d2fe;
+    }
+
+    .text-viewer {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 14px;
+      white-space: pre-wrap;
+      max-height: 360px;
+      overflow-y: auto;
+      font-size: 13.5px;
+    }
+
+    .data-table-wrap {
+      overflow-x: auto;
+      max-height: 400px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+
+    table.data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    table.data-table th, table.data-table td {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      vertical-align: top;
+      word-break: break-word;
+    }
+    table.data-table th {
+      background: var(--surface-alt);
+      font-weight: 600;
+      position: sticky;
+      top: 0;
+    }
+
+    .image-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+      gap: 12px;
+    }
+    .image-card {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px;
+      background: var(--surface-alt);
+      font-size: 12px;
+    }
+    .image-card img {
+      width: 100%;
+      height: 110px;
+      object-fit: contain;
+      background: #fff;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      margin-bottom: 6px;
+    }
+
+    .screenshot-frame {
+      max-height: 520px;
+      overflow: auto;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #f1f5f9;
+      padding: 8px;
+    }
+    .screenshot-frame img {
+      max-width: 100%;
+      height: auto;
+      display: block;
+      border-radius: 6px;
+    }
+
+    iframe.html-preview {
+      width: 100%;
+      height: 440px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #fff;
+    }
+
+    .hidden { display: none !important; }
+    .empty-state {
+      text-align: center;
+      padding: 40px 16px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon">W</div>
+      <div>
+        <h1>Web Scraper Studio</h1>
+        <p>Automated Playwright Chromium Scraper &amp; Results Explorer</p>
+      </div>
+    </div>
+
+    <div class="nav-tabs" role="tablist">
+      <button class="nav-tab active" data-main-tab="local" type="button">Run Locally</button>
+      <button class="nav-tab" data-main-tab="cloud" type="button">Run on GitHub Cloud</button>
+    </div>
+
+    <div id="statusPill" class="status-pill">
+      <span class="dot"></span>
+      <span id="statusText">Ready</span>
+    </div>
+  </header>
+
+  <!-- LOCAL SCRAPER TAB -->
+  <main id="tab-local" class="container">
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title"><span class="step-badge">1</span> Enter Website URL(s)</h2>
+          <p class="hint">Paste one or more website addresses (one per line). You do not need to log in.</p>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button id="addExampleBtn" class="btn btn-sm" type="button">+ Use example.com</button>
+          <button id="saveUrlsBtn" class="btn btn-sm" type="button">Save to urls.txt</button>
+        </div>
+      </div>
+
+      <textarea id="urlsInput" placeholder="https://example.com&#10;https://another-site.com/docs"></textarea>
+      <div id="urlActionMsg" class="hidden banner"></div>
+
+      <div style="margin-top:18px;">
+        <h2 class="card-title" style="margin-bottom:10px;"><span class="step-badge">2</span> Choose Extraction Mode</h2>
+        <div class="strategy-grid">
+          <label class="strategy-card selected" id="cardStrategyDeep">
+            <input type="radio" name="strategy" value="deep" checked />
+            <div>
+              <strong>Deep Website Scrape (Recommended)</strong>
+              <span>Extracts all text, headings, links, images, tables &amp; screenshots, and automatically visits internal pages within the domain.</span>
+            </div>
+          </label>
+          <label class="strategy-card" id="cardStrategySingle">
+            <input type="radio" name="strategy" value="single" />
+            <div>
+              <strong>Target Pages + Pagination Only</strong>
+              <span>Scrapes only the exact URLs listed above and follows configured Next / Load More pagination without deep crawling.</span>
+            </div>
+          </label>
+        </div>
+      </div>
+
+      <div>
+        <h2 class="card-title" style="margin-bottom:10px;"><span class="step-badge">3</span> Quick Limits &amp; Launch</h2>
+        <div class="grid-3">
+          <div>
+            <label class="field-label" for="maxPages">Maximum Pages</label>
+            <input id="maxPages" type="number" min="1" max="50000" value="100" />
+          </div>
+          <div>
+            <label class="field-label" for="maxDepth">Max Link Depth</label>
+            <input id="maxDepth" type="number" min="0" max="20" value="3" />
+          </div>
+          <div>
+            <label class="field-label" for="delaySeconds">Polite Wait (seconds)</label>
+            <input id="delaySeconds" type="number" min="0" max="60" step="0.5" value="1.0" />
+          </div>
+        </div>
+      </div>
+
+      <details class="advanced">
+        <summary>Advanced Options (Pagination, Screenshots, Robots &amp; Resume)</summary>
+        <div class="advanced-body">
+          <div class="grid-3">
+            <div>
+              <label class="field-label" for="paginationMode">Pagination Mode</label>
+              <select id="paginationMode">
+                <option value="auto" selected>Auto-detect Next / Page links</option>
+                <option value="selector">Use custom CSS selector only</option>
+                <option value="off">Off</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-label" for="nextSelector">Next Page CSS Selector (optional)</label>
+              <input id="nextSelector" type="text" placeholder="e.g. a.next, button#next-btn" />
+            </div>
+            <div>
+              <label class="field-label" for="loadMoreSelector">Load More CSS Selector (optional)</label>
+              <input id="loadMoreSelector" type="text" placeholder="e.g. button.load-more" />
+            </div>
+          </div>
+          <div class="grid-3">
+            <div>
+              <label class="field-label" for="maxPaginationPages">Max Pagination Pages</label>
+              <input id="maxPaginationPages" type="number" min="1" max="500" value="20" />
+            </div>
+          </div>
+          <div class="checkbox-grid">
+            <label class="check-item"><input id="respectRobots" type="checkbox" checked /> Respect robots.txt &amp; Crawl-delay</label>
+            <label class="check-item"><input id="saveHtml" type="checkbox" checked /> Save raw HTML snapshots</label>
+            <label class="check-item"><input id="saveScreenshots" type="checkbox" checked /> Capture full-page screenshots</label>
+            <label class="check-item"><input id="deduplicateContent" type="checkbox" checked /> Skip duplicate page content</label>
+            <label class="check-item"><input id="allowSubdomains" type="checkbox" /> Include subdomains</label>
+            <label class="check-item"><input id="resumeCheck" type="checkbox" /> Resume previous saved progress</label>
+          </div>
+        </div>
+      </details>
+
+      <div id="savedStateBanner" class="hidden banner banner-info">
+        <span id="savedStateText"></span>
+        <button id="resumeBtn" class="btn btn-sm btn-primary" type="button">Resume Saved Scrape</button>
+      </div>
+
+      <div id="formErrorBanner" class="hidden banner banner-error"></div>
+
+      <div class="btn-row">
+        <button id="startBtn" class="btn btn-primary" type="button">Start Scraping</button>
+        <button id="stopBtn" class="btn btn-danger hidden" type="button">Stop &amp; Save Progress</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">Live Progress</h2>
+          <p id="currentUrlLabel" class="hint">Waiting to start a scrape.</p>
+        </div>
+      </div>
+
+      <div class="metrics-grid">
+        <div class="metric"><div class="metric-label">Pages Scraped</div><div id="mScraped" class="metric-value">0</div></div>
+        <div class="metric"><div class="metric-label">In Queue</div><div id="mQueue" class="metric-value">0</div></div>
+        <div class="metric"><div class="metric-label">Robots Skipped</div><div id="mRobots" class="metric-value">0</div></div>
+        <div class="metric"><div class="metric-label">Duplicates Skipped</div><div id="mDuplicates" class="metric-value">0</div></div>
+        <div class="metric"><div class="metric-label">Blocked / Gates</div><div id="mBlocked" class="metric-value">0</div></div>
+        <div class="metric"><div class="metric-label">Elapsed Time</div><div id="mElapsed" class="metric-value">0s</div></div>
+      </div>
+
+      <details style="margin-top:12px;">
+        <summary style="cursor:pointer; font-size:13px; font-weight:600; color:var(--muted);">View Activity Log</summary>
+        <div id="logBox" class="log-box">No log entries yet.</div>
+      </details>
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">Extracted Results &amp; Downloads</h2>
+          <p class="hint">Browse extracted text, tables, links, images, HTML, and screenshots or download everything.</p>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <a class="btn btn-primary-soft" href="/api/download/all.zip">Download All (ZIP)</a>
+          <a class="btn" href="/api/download/results.json">JSON</a>
+          <a class="btn" href="/api/download/results.csv">CSV</a>
+          <a class="btn" href="/api/download/links.csv">Links CSV</a>
+          <a class="btn" href="/api/download/images.csv">Images CSV</a>
+          <a class="btn" href="/api/download/tables.csv">Tables CSV</a>
+        </div>
+      </div>
+
+      <div style="margin-bottom:12px; display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+        <input id="searchResults" type="text" placeholder="Filter scraped pages by title, URL, or text..." style="max-width:420px;" />
+        <button id="refreshResultsBtn" class="btn btn-sm" type="button">Refresh Results</button>
+        <span id="resultsCountLabel" class="hint" style="margin:0;"></span>
+      </div>
+
+      <div id="resultsEmpty" class="empty-state">
+        No scraped pages loaded yet. Enter a URL above and click <strong>Start Scraping</strong>.
+      </div>
+
+      <div id="resultsExplorer" class="explorer hidden">
+        <div id="pageList" class="page-list"></div>
+        <div class="detail-pane">
+          <div>
+            <h3 id="detailTitle" style="margin:0 0 4px; font-size:16px;"></h3>
+            <a id="detailUrl" href="#" target="_blank" rel="noopener noreferrer" style="font-size:13px; color:var(--primary); word-break:break-all;"></a>
+          </div>
+          <div class="subtabs">
+            <button class="subtab active" data-detail-tab="overview" type="button">Text &amp; Metadata</button>
+            <button class="subtab" data-detail-tab="tables" type="button">Tables</button>
+            <button class="subtab" data-detail-tab="links" type="button">Links</button>
+            <button class="subtab" data-detail-tab="images" type="button">Images</button>
+            <button class="subtab" data-detail-tab="screenshot" type="button">Screenshot</button>
+            <button class="subtab" data-detail-tab="html" type="button">HTML Snapshot</button>
+          </div>
+          <div id="detailContent"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- GITHUB CLOUD RUNNER TAB -->
+  <section id="tab-cloud" class="container hidden">
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">Run on GitHub Actions Cloud (Ubuntu)</h2>
+          <p class="hint">Launch cloud scraping jobs directly on GitHub servers (up to 6 hours per run) and download results as GitHub Artifacts.</p>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div>
+          <label class="field-label" for="ghRepo">GitHub Repository (owner/repo)</label>
+          <input id="ghRepo" type="text" value="CodeCraftSolution006/web-scrape" />
+        </div>
+        <div>
+          <label class="field-label" for="ghToken">GitHub Personal Access Token (kept in browser memory only)</label>
+          <input id="ghToken" type="password" placeholder="ghp_... or github_pat_..." />
+          <p class="hint">Needs <code>actions:write</code> / <code>workflow</code> permission. Never saved to disk.</p>
+        </div>
+      </div>
+
+      <div style="margin-top:14px;">
+        <label class="field-label" for="ghUrls">Target URLs (comma or space separated; leave blank to use urls.txt)</label>
+        <input id="ghUrls" type="text" placeholder="https://example.com" />
+      </div>
+
+      <div class="grid-3" style="margin-top:14px;">
+        <div>
+          <label class="field-label" for="ghStrategy">Strategy</label>
+          <select id="ghStrategy">
+            <option value="deep" selected>deep (Extract everything + internal pages)</option>
+            <option value="single">single (Target URLs + pagination only)</option>
+          </select>
+        </div>
+        <div>
+          <label class="field-label" for="ghMaxPages">Max Pages</label>
+          <input id="ghMaxPages" type="number" min="1" value="100" />
+        </div>
+        <div>
+          <label class="field-label" for="ghMaxDepth">Max Depth</label>
+          <input id="ghMaxDepth" type="number" min="0" value="3" />
+        </div>
+      </div>
+
+      <div class="grid-3" style="margin-top:14px;">
+        <div>
+          <label class="field-label" for="ghPaginationMode">Pagination Mode</label>
+          <select id="ghPaginationMode">
+            <option value="auto" selected>auto</option>
+            <option value="selector">selector</option>
+            <option value="off">off</option>
+          </select>
+        </div>
+        <div>
+          <label class="field-label" for="ghSessionId">Session ID (for resume)</label>
+          <input id="ghSessionId" type="text" value="default" />
+        </div>
+        <div style="display:flex; align-items:end; padding-bottom:8px;">
+          <label class="check-item"><input id="ghRespectRobots" type="checkbox" checked /> Respect robots.txt</label>
+        </div>
+      </div>
+
+      <div id="ghBanner" class="hidden banner"></div>
+
+      <div class="btn-row">
+        <button id="ghRunBtn" class="btn btn-primary" type="button">Launch Cloud Scrape</button>
+        <button id="ghRefreshRunsBtn" class="btn" type="button">Check Recent Runs</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <h2 class="card-title">Recent GitHub Actions Runs</h2>
+      </div>
+      <div id="ghRunsContainer" class="empty-state">
+        Click <strong>Check Recent Runs</strong> to view cloud job status and download links.
+      </div>
+    </div>
+  </section>
+
+  <script>
+    const state = {
+      running: false,
+      pages: [],
+      filteredPages: [],
+      selectedIndex: 0,
+      activeDetailTab: "overview",
+      pollTimer: null,
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function showBanner(el, kind, text) {
+      el.className = `banner banner-${kind}`;
+      el.textContent = text;
+      el.classList.remove("hidden");
+    }
+
+    function hideBanner(el) {
+      el.classList.add("hidden");
+    }
+
+    // Main top-level tab switching
+    document.querySelectorAll("[data-main-tab]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("[data-main-tab]").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        const tab = btn.getAttribute("data-main-tab");
+        $("tab-local").classList.toggle("hidden", tab !== "local");
+        $("tab-cloud").classList.toggle("hidden", tab !== "cloud");
+      });
+    });
+
+    // Strategy radio card styling
+    document.querySelectorAll('input[name="strategy"]').forEach((radio) => {
+      radio.addEventListener("change", () => {
+        $("cardStrategyDeep").classList.toggle("selected", radio.value === "deep" && radio.checked);
+        $("cardStrategySingle").classList.toggle("selected", radio.value === "single" && radio.checked);
+        if (radio.value === "single" && radio.checked) {
+          $("cardStrategyDeep").classList.remove("selected");
+        }
+      });
+    });
+
+    // Subtab switching in result explorer
+    document.querySelectorAll("[data-detail-tab]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("[data-detail-tab]").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        state.activeDetailTab = btn.getAttribute("data-detail-tab");
+        renderPageDetail();
+      });
+    });
+
+    $("addExampleBtn").addEventListener("click", () => {
+      const current = $("urlsInput").value.trim();
+      if (!current) {
+        $("urlsInput").value = "https://example.com";
+      } else if (!current.includes("https://example.com")) {
+        $("urlsInput").value = current + "\nhttps://example.com";
+      }
+    });
+
+    $("saveUrlsBtn").addEventListener("click", async () => {
+      hideBanner($("urlActionMsg"));
+      try {
+        const res = await fetch("/api/save-urls", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ urls: $("urlsInput").value }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Failed to save URLs");
+        showBanner($("urlActionMsg"), "success", `Saved ${data.urls.length} URL(s) to urls.txt.`);
+      } catch (err) {
+        showBanner($("urlActionMsg"), "error", err.message);
+      }
+    });
+
+    function collectStartPayload(forceResume = null) {
+      const strategy = document.querySelector('input[name="strategy"]:checked')?.value || "deep";
+      return {
+        urls: $("urlsInput").value,
+        strategy,
+        max_pages: Number($("maxPages").value || 100),
+        max_depth: Number($("maxDepth").value || 3),
+        delay_seconds: Number($("delaySeconds").value || 1.0),
+        pagination_mode: $("paginationMode").value,
+        next_selector: $("nextSelector").value.trim(),
+        load_more_selector: $("loadMoreSelector").value.trim(),
+        max_pagination_pages: Number($("maxPaginationPages").value || 20),
+        respect_robots: $("respectRobots").checked,
+        save_html: $("saveHtml").checked,
+        save_screenshots: $("saveScreenshots").checked,
+        deduplicate_content: $("deduplicateContent").checked,
+        allow_subdomains: $("allowSubdomains").checked,
+        resume: forceResume !== null ? forceResume : $("resumeCheck").checked,
+      };
+    }
+
+    async function startScrape(forceResume = null) {
+      hideBanner($("formErrorBanner"));
+      try {
+        const res = await fetch("/api/start", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(collectStartPayload(forceResume)),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Unable to start scrape.");
+        state.running = true;
+        updateRunningButtons(true);
+        startPolling();
+        await pollStatusAndResults();
+      } catch (err) {
+        showBanner($("formErrorBanner"), "error", err.message);
+      }
+    }
+
+    $("startBtn").addEventListener("click", () => startScrape(null));
+    $("resumeBtn").addEventListener("click", () => {
+      $("resumeCheck").checked = true;
+      startScrape(true);
+    });
+
+    $("stopBtn").addEventListener("click", async () => {
+      $("stopBtn").disabled = true;
+      try {
+        await fetch("/api/stop", { method: "POST" });
+      } finally {
+        setTimeout(() => { $("stopBtn").disabled = false; }, 1000);
+      }
+    });
+
+    function updateRunningButtons(isRunning) {
+      $("startBtn").disabled = isRunning;
+      $("stopBtn").classList.toggle("hidden", !isRunning);
+      if (isRunning) {
+        $("savedStateBanner").classList.add("hidden");
+      }
+    }
+
+    function applyStatus(status) {
+      const pill = $("statusPill");
+      pill.className = "status-pill";
+      if (status.running) {
+        pill.classList.add("running");
+        $("statusText").textContent = status.phase === "stopping" ? "Stopping..." : "Scraping...";
+      } else if (status.phase === "failed") {
+        pill.classList.add("error");
+        $("statusText").textContent = "Error";
+      } else if (status.phase === "finished") {
+        pill.classList.add("done");
+        $("statusText").textContent = "Completed";
+      } else {
+        $("statusText").textContent = "Ready";
+      }
+
+      if (status.error) {
+        showBanner($("formErrorBanner"), "error", `Run error: ${status.error}`);
+      }
+
+      const stats = status.stats || {};
+      $("mScraped").textContent = stats.pages_scraped ?? 0;
+      $("mQueue").textContent = status.queue_size ?? 0;
+      $("mRobots").textContent = stats.pages_skipped_robots ?? 0;
+      $("mDuplicates").textContent = stats.pages_skipped_duplicate ?? 0;
+      $("mBlocked").textContent = stats.pages_blocked ?? 0;
+      $("mElapsed").textContent = `${Number(status.elapsed_seconds || 0).toFixed(1)}s`;
+
+      if (status.running && status.current_url) {
+        $("currentUrlLabel").textContent = `Visiting: ${status.current_url}`;
+      } else if (status.stop_reason) {
+        $("currentUrlLabel").textContent = `Finished (${status.stop_reason}).`;
+      }
+
+      const logBox = $("logBox");
+      if (status.logs && status.logs.length > 0) {
+        logBox.textContent = status.logs.join("\n");
+        logBox.scrollTop = logBox.scrollHeight;
+      }
+
+      updateRunningButtons(Boolean(status.running));
+    }
+
+    async function loadResults() {
+      const res = await fetch("/api/results");
+      if (!res.ok) return;
+      const data = await res.json();
+      state.pages = data.pages || [];
+      if (data.summary && !state.running) {
+        const s = data.summary.stats || {};
+        $("mScraped").textContent = s.pages_scraped ?? state.pages.length;
+        $("mQueue").textContent = data.summary.pending_queue_count ?? 0;
+        $("mRobots").textContent = s.pages_skipped_robots ?? 0;
+        $("mDuplicates").textContent = s.pages_skipped_duplicate ?? 0;
+        $("mBlocked").textContent = s.pages_blocked ?? 0;
+        $("mElapsed").textContent = `${Number(data.summary.elapsed_seconds || 0).toFixed(1)}s`;
+      }
+      filterAndRenderPages();
+    }
+
+    function filterAndRenderPages() {
+      const query = $("searchResults").value.trim().toLowerCase();
+      state.filteredPages = state.pages.filter((p) => {
+        if (!query) return true;
+        return (
+          (p.title || "").toLowerCase().includes(query) ||
+          (p.url || "").toLowerCase().includes(query) ||
+          (p.text || "").toLowerCase().includes(query)
+        );
+      });
+
+      $("resultsCountLabel").textContent = `${state.filteredPages.length} of ${state.pages.length} page(s)`;
+
+      const empty = state.filteredPages.length === 0;
+      $("resultsEmpty").classList.toggle("hidden", !empty);
+      $("resultsExplorer").classList.toggle("hidden", empty);
+      if (empty) return;
+
+      if (state.selectedIndex >= state.filteredPages.length) {
+        state.selectedIndex = 0;
+      }
+
+      const listEl = $("pageList");
+      listEl.innerHTML = state.filteredPages
+        .map((p, idx) => {
+          const activeClass = idx === state.selectedIndex ? "active" : "";
+          const title = escapeHtml(p.title || "(Untitled Page)");
+          const url = escapeHtml(p.url || "");
+          return `
+            <div class="page-item ${activeClass}" data-page-idx="${idx}">
+              <div class="page-item-title">${title}</div>
+              <div class="page-item-url">${url}</div>
+              <div class="page-item-badges">
+                <span class="badge">${p.word_count || 0} words</span>
+                <span class="badge">${(p.links || []).length} links</span>
+                <span class="badge">${(p.images || []).length} imgs</span>
+                <span class="badge">${(p.tables || []).length} tables</span>
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+
+      listEl.querySelectorAll("[data-page-idx]").forEach((el) => {
+        el.addEventListener("click", () => {
+          state.selectedIndex = Number(el.getAttribute("data-page-idx"));
+          filterAndRenderPages();
+        });
+      });
+
+      renderPageDetail();
+    }
+
+    function renderPageDetail() {
+      const page = state.filteredPages[state.selectedIndex];
+      if (!page) return;
+
+      $("detailTitle").textContent = page.title || "(Untitled Page)";
+      $("detailUrl").textContent = page.final_url || page.url || "";
+      $("detailUrl").href = page.final_url || page.url || "#";
+
+      const container = $("detailContent");
+      const tab = state.activeDetailTab;
+
+      if (tab === "overview") {
+        const meta = page.meta || {};
+        const headingsHtml = (page.headings || [])
+          .slice(0, 30)
+          .map((h) => `<li><strong>${escapeHtml(h.level.toUpperCase())}:</strong> ${escapeHtml(h.text)}</li>`)
+          .join("");
+
+        container.innerHTML = `
+          <div class="grid-2" style="margin-bottom:12px;">
+            <div><strong>Status:</strong> ${escapeHtml(page.status_code ?? "N/A")} | <strong>Depth:</strong> ${escapeHtml(page.depth ?? 0)}</div>
+            <div><strong>Language:</strong> ${escapeHtml(page.language || "—")} | <strong>Author:</strong> ${escapeHtml(meta.author || "—")}</div>
+          </div>
+          ${meta.description ? `<p style="margin:0 0 10px; font-size:13.5px;"><strong>Description:</strong> ${escapeHtml(meta.description)}</p>` : ""}
+          ${headingsHtml ? `<details style="margin-bottom:10px;"><summary style="cursor:pointer; font-weight:600; font-size:13px;">Headings (${page.headings.length})</summary><ul style="font-size:13px;">${headingsHtml}</ul></details>` : ""}
+          <div class="text-viewer">${escapeHtml(page.text || "(No visible text extracted)")}</div>
+        `;
+      } else if (tab === "tables") {
+        const tables = page.tables || [];
+        if (!tables.length) {
+          container.innerHTML = `<div class="empty-state">No HTML tables found on this page.</div>`;
+          return;
+        }
+        container.innerHTML = tables
+          .map((tbl, i) => {
+            const headHtml = (tbl.headers || []).length
+              ? `<thead><tr>${tbl.headers.map((h) => `<th>${escapeHtml(h)}</th>`).join("")}</tr></thead>`
+              : "";
+            const bodyHtml = (tbl.rows || [])
+              .map((row) => `<tr>${row.map((c) => `<td>${escapeHtml(c)}</td>`).join("")}</tr>`)
+              .join("");
+            return `
+              <div style="margin-bottom:14px;">
+                <div style="font-weight:600; font-size:13px; margin-bottom:6px;">
+                  Table ${i + 1}${tbl.caption ? `: ${escapeHtml(tbl.caption)}` : ""} (${tbl.row_count} rows)
+                </div>
+                <div class="data-table-wrap">
+                  <table class="data-table">${headHtml}<tbody>${bodyHtml}</tbody></table>
+                </div>
+              </div>
+            `;
+          })
+          .join("");
+      } else if (tab === "links") {
+        const links = page.links || [];
+        if (!links.length) {
+          container.innerHTML = `<div class="empty-state">No links extracted on this page.</div>`;
+          return;
+        }
+        const rows = links
+          .slice(0, 300)
+          .map(
+            (l) => `
+              <tr>
+                <td><span class="badge">${l.is_internal ? "Internal" : "External"}</span></td>
+                <td>${escapeHtml(l.text || "—")}</td>
+                <td><a href="${escapeHtml(l.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(l.url)}</a></td>
+              </tr>`
+          )
+          .join("");
+        container.innerHTML = `
+          <div class="data-table-wrap">
+            <table class="data-table">
+              <thead><tr><th>Scope</th><th>Anchor Text</th><th>URL</th></tr></thead>
+              <tbody>${rows}</tbody>
+            </table>
+          </div>
+        `;
+      } else if (tab === "images") {
+        const imgs = page.images || [];
+        if (!imgs.length) {
+          container.innerHTML = `<div class="empty-state">No images extracted on this page.</div>`;
+          return;
+        }
+        container.innerHTML = `<div class="image-grid">${imgs
+          .slice(0, 80)
+          .map(
+            (img) => `
+              <div class="image-card">
+                <img src="${escapeHtml(img.src)}" alt="${escapeHtml(img.alt || "")}" loading="lazy" onerror="this.style.display='none'" />
+                <div><strong>Alt:</strong> ${escapeHtml(img.alt || "—")}</div>
+                <div style="word-break:break-all; color:var(--muted); margin-top:4px;">${escapeHtml(img.src)}</div>
+              </div>`
+          )
+          .join("")}</div>`;
+      } else if (tab === "screenshot") {
+        if (!page.screenshot_file) {
+          container.innerHTML = `<div class="empty-state">No screenshot captured for this page.</div>`;
+          return;
+        }
+        const shotUrl = `/api/files/${page.screenshot_file}`;
+        container.innerHTML = `
+          <div style="margin-bottom:8px;">
+            <a class="btn btn-sm" href="${escapeHtml(shotUrl)}" target="_blank" rel="noopener noreferrer">Open Full Screenshot</a>
+          </div>
+          <div class="screenshot-frame">
+            <img src="${escapeHtml(shotUrl)}" alt="Page screenshot" />
+          </div>
+        `;
+      } else if (tab === "html") {
+        if (!page.html_file) {
+          container.innerHTML = `<div class="empty-state">No HTML snapshot saved for this page.</div>`;
+          return;
+        }
+        const htmlUrl = `/api/files/${page.html_file}`;
+        container.innerHTML = `
+          <div style="margin-bottom:8px; display:flex; gap:8px;">
+            <a class="btn btn-sm" href="${escapeHtml(htmlUrl)}" download>Download HTML</a>
+            <span class="hint" style="margin:0; align-self:center;">Rendered safely inside a sandboxed preview (scripts disabled).</span>
+          </div>
+          <iframe class="html-preview" sandbox="" src="${escapeHtml(htmlUrl)}"></iframe>
+        `;
+      }
+    }
+
+    $("searchResults").addEventListener("input", filterAndRenderPages);
+    $("refreshResultsBtn").addEventListener("click", loadResults);
+
+    async function pollStatusAndResults() {
+      const res = await fetch("/api/status");
+      if (!res.ok) return;
+      const status = await res.json();
+      const wasRunning = state.running;
+      state.running = Boolean(status.running);
+      applyStatus(status);
+      await loadResults();
+
+      if (!state.running && state.pollTimer) {
+        clearInterval(state.pollTimer);
+        state.pollTimer = null;
+        if (wasRunning) {
+          await initDefaults();
+        }
+      }
+    }
+
+    function startPolling() {
+      if (state.pollTimer) clearInterval(state.pollTimer);
+      state.pollTimer = setInterval(pollStatusAndResults, 1200);
+    }
+
+    async function initDefaults() {
+      const res = await fetch("/api/defaults");
+      if (!res.ok) return;
+      const data = await res.json();
+      if (!$("urlsInput").value.trim() && data.urls?.length) {
+        $("urlsInput").value = data.urls.join("\n");
+      }
+      if (data.github_repo) {
+        $("ghRepo").value = data.github_repo;
+      }
+      const saved = data.saved_state || {};
+      if (saved.available && !state.running) {
+        $("savedStateText").textContent =
+          `Saved checkpoint available (${saved.pages_scraped} pages scraped, ${saved.pending_queue} URLs remaining in queue).`;
+        $("savedStateBanner").classList.remove("hidden");
+      } else {
+        $("savedStateBanner").classList.add("hidden");
+      }
+    }
+
+    // GitHub Cloud Runner handlers
+    async function fetchGitHubRuns() {
+      const repo = $("ghRepo").value.trim();
+      const token = $("ghToken").value.trim();
+      const headers = { Accept: "application/vnd.github+json" };
+      if (token) headers.Authorization = `Bearer ${token}`;
+
+      const container = $("ghRunsContainer");
+      container.textContent = "Loading workflow runs...";
+      try {
+        const res = await fetch(`https://api.github.com/repos/${repo}/actions/runs?per_page=8`, { headers });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || `GitHub API error (${res.status})`);
+        const runs = data.workflow_runs || [];
+        if (!runs.length) {
+          container.innerHTML = `<div class="empty-state">No workflow runs found yet.</div>`;
+          return;
+        }
+        const rows = runs
+          .map(
+            (r) => `
+              <tr>
+                <td>#${r.run_number}</td>
+                <td>${escapeHtml(r.name)}</td>
+                <td><span class="badge">${escapeHtml(r.event)}</span></td>
+                <td><strong>${escapeHtml(r.status)}</strong> / ${escapeHtml(r.conclusion || "pending")}</td>
+                <td>${escapeHtml(new Date(r.created_at).toLocaleString())}</td>
+                <td><a href="${escapeHtml(r.html_url)}" target="_blank" rel="noopener noreferrer">Open Run &amp; Artifacts</a></td>
+              </tr>`
+          )
+          .join("");
+        container.innerHTML = `
+          <div class="data-table-wrap">
+            <table class="data-table">
+              <thead><tr><th>#</th><th>Workflow</th><th>Trigger</th><th>Status</th><th>Started</th><th>Link</th></tr></thead>
+              <tbody>${rows}</tbody>
+            </table>
+          </div>
+        `;
+      } catch (err) {
+        container.innerHTML = `<div class="banner banner-error">${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    $("ghRefreshRunsBtn").addEventListener("click", fetchGitHubRuns);
+
+    $("ghRunBtn").addEventListener("click", async () => {
+      hideBanner($("ghBanner"));
+      const repo = $("ghRepo").value.trim();
+      const token = $("ghToken").value.trim();
+      if (!repo || !token) {
+        showBanner($("ghBanner"), "error", "Please enter both the GitHub repository (owner/repo) and a GitHub Personal Access Token.");
+        return;
+      }
+      try {
+        const res = await fetch(`https://api.github.com/repos/${repo}/actions/workflows/scraper.yml/dispatches`, {
+          method: "POST",
+          headers: {
+            Accept: "application/vnd.github+json",
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            ref: "main",
+            inputs: {
+              urls: $("ghUrls").value.trim(),
+              strategy: $("ghStrategy").value,
+              max_pages: String($("ghMaxPages").value || "100"),
+              max_depth: String($("ghMaxDepth").value || "3"),
+              pagination_mode: $("ghPaginationMode").value,
+              respect_robots: $("ghRespectRobots").checked,
+              session_id: $("ghSessionId").value.trim() || "default",
+            },
+          }),
+        });
+        if (!res.ok) {
+          const data = await res.json().catch(() => ({}));
+          throw new Error(data.message || `Failed to trigger workflow (${res.status})`);
+        }
+        showBanner($("ghBanner"), "success", "Cloud scrape launched on GitHub Actions! Refreshing runs list...");
+        setTimeout(fetchGitHubRuns, 2000);
+      } catch (err) {
+        showBanner($("ghBanner"), "error", err.message);
+      }
+    });
+
+    (async () => {
+      await initDefaults();
+      await pollStatusAndResults();
+      if (state.running) startPolling();
+    })();
+  </script>
+</body>
+</html>

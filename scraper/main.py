@@ -6,9 +6,10 @@ import argparse
 import logging
 import signal
 import sys
+import threading
 import time
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 from urllib.parse import urlsplit
 
 from scraper.browser import BrowserManager
@@ -69,20 +70,32 @@ def _meta_forbids_follow(meta_robots: str) -> bool:
     return "nofollow" in tokens or "none" in tokens
 
 
-def _sleep_respecting_signal(seconds: float, stop_flag: dict[str, bool]) -> bool:
+def _should_stop(stop_flag: dict[str, bool], stop_event: threading.Event | None) -> bool:
+    return bool(stop_flag["stop"] or (stop_event is not None and stop_event.is_set()))
+
+
+def _sleep_respecting_signal(
+    seconds: float,
+    stop_flag: dict[str, bool],
+    stop_event: threading.Event | None = None,
+) -> bool:
     """Sleep up to `seconds`, returning False early if interrupted."""
     if seconds <= 0:
-        return not stop_flag["stop"]
+        return not _should_stop(stop_flag, stop_event)
     end = time.monotonic() + seconds
     while time.monotonic() < end:
-        if stop_flag["stop"]:
+        if _should_stop(stop_flag, stop_event):
             return False
         remaining = end - time.monotonic()
         time.sleep(min(0.25, max(0.0, remaining)))
-    return not stop_flag["stop"]
+    return not _should_stop(stop_flag, stop_event)
 
 
-def run_scraper(config: ScraperConfig) -> dict[str, Any]:
+def run_scraper(
+    config: ScraperConfig,
+    stop_event: threading.Event | None = None,
+    on_progress: Callable[[dict[str, Any]], None] | None = None,
+) -> dict[str, Any]:
     """Execute the Playwright crawl and export results to output_dir."""
     if not config.urls:
         raise ValueError("No valid target URLs provided.")
@@ -91,6 +104,22 @@ def run_scraper(config: ScraperConfig) -> dict[str, Any]:
 
     run_start = time.monotonic()
     stop_flag = {"stop": False}
+
+    def _emit_progress(current_url: str = "", phase: str = "running") -> None:
+        if on_progress is None:
+            return
+        try:
+            on_progress(
+                {
+                    "phase": phase,
+                    "current_url": current_url,
+                    "queue_size": len(state.queue),
+                    "stats": dict(state.stats),
+                    "elapsed_seconds": round(time.monotonic() - run_start, 2),
+                }
+            )
+        except Exception:
+            pass
 
     def _handle_signal(signum: int, _frame: Any) -> None:
         logger.warning("Received signal %s; saving progress and shutting down gracefully...", signum)
@@ -125,6 +154,7 @@ def run_scraper(config: ScraperConfig) -> dict[str, Any]:
     processed_since_checkpoint = 0
 
     try:
+        _emit_progress(phase="starting")
         with BrowserManager(
             user_agent=config.user_agent,
             headless=config.headless,
@@ -132,8 +162,8 @@ def run_scraper(config: ScraperConfig) -> dict[str, Any]:
             network_idle_timeout_ms=config.network_idle_timeout_ms,
         ) as browser:
             while state.queue:
-                if stop_flag["stop"]:
-                    stop_reason = "signal_interrupted"
+                if _should_stop(stop_flag, stop_event):
+                    stop_reason = "user_stopped" if (stop_event is not None and stop_event.is_set()) else "signal_interrupted"
                     break
                 if state.stats["pages_scraped"] >= config.max_pages:
                     stop_reason = "max_pages_reached"
@@ -174,11 +204,12 @@ def run_scraper(config: ScraperConfig) -> dict[str, Any]:
                     elapsed_since_last = time.monotonic() - last_request_by_host[host]
                     wait_needed = effective_delay - elapsed_since_last
                     if wait_needed > 0:
-                        if not _sleep_respecting_signal(wait_needed, stop_flag):
+                        if not _sleep_respecting_signal(wait_needed, stop_flag, stop_event):
                             state.enqueue(item, prioritize=True)
-                            stop_reason = "signal_interrupted"
+                            stop_reason = "user_stopped" if (stop_event is not None and stop_event.is_set()) else "signal_interrupted"
                             break
 
+                _emit_progress(current_url=item.url, phase="scraping")
                 logger.info(
                     "[%d/%d] Scraping %s (depth=%d, queue=%d)",
                     state.stats["pages_scraped"] + 1,
@@ -351,6 +382,8 @@ def run_scraper(config: ScraperConfig) -> dict[str, Any]:
                     state.save()
                     processed_since_checkpoint = 0
 
+                _emit_progress(current_url=item.url, phase="running")
+
                 if stop_reason != "queue_exhausted":
                     break
 
@@ -374,6 +407,7 @@ def run_scraper(config: ScraperConfig) -> dict[str, Any]:
             stop_reason=stop_reason,
             elapsed_seconds=elapsed,
         )
+        _emit_progress(phase="finished")
 
     logger.info(
         "Run finished (%s): %d pages scraped, %d pending in queue, %.1fs elapsed.",

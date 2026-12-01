@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GitHub Cloud Web Scraper UI</title>
+  <style>
+    :root {
+      --bg: #f4f6fb;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --primary: #4f46e5;
+      --primary-hover: #4338ca;
+      --primary-soft: #eef2ff;
+      --success: #059669;
+      --success-soft: #ecfdf5;
+      --danger: #dc2626;
+      --danger-soft: #fef2f2;
+      --radius: 12px;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 4px 16px rgba(15, 23, 42, 0.04);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-icon {
+      width: 38px; height: 38px; border-radius: 10px;
+      background: linear-gradient(135deg, #4f46e5, #0ea5e9);
+      color: #fff; display: grid; place-items: center; font-weight: 700; font-size: 18px;
+    }
+    .brand h1 { margin: 0; font-size: 18px; }
+    .brand p { margin: 0; font-size: 12.5px; color: var(--muted); }
+    .container {
+      max-width: 980px;
+      margin: 24px auto;
+      padding: 0 20px 48px;
+      display: grid;
+      gap: 18px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 20px 22px;
+    }
+    .card h2 { margin: 0 0 6px; font-size: 16px; }
+    .hint { margin: 0 0 14px; font-size: 13px; color: var(--muted); }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; }
+    label.field-label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+    input[type="text"], input[type="number"], input[type="password"], select, textarea {
+      width: 100%; border: 1px solid var(--border); border-radius: 9px;
+      padding: 10px 12px; font-size: 14px; font-family: inherit; background: var(--surface);
+    }
+    textarea { min-height: 84px; resize: vertical; font-family: ui-monospace, monospace; font-size: 13px; }
+    input:focus, select:focus, textarea:focus {
+      outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.14);
+    }
+    .checks { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 12px; }
+    .check-item { display: flex; align-items: center; gap: 8px; font-size: 13.5px; cursor: pointer; }
+    .check-item input { accent-color: var(--primary); width: 16px; height: 16px; }
+    .btn-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+    button.btn {
+      border: 1px solid var(--border); background: var(--surface); color: var(--text);
+      font-family: inherit; font-size: 13.5px; font-weight: 600; padding: 10px 16px;
+      border-radius: 9px; cursor: pointer;
+    }
+    button.btn-primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+    button.btn-primary:hover { background: var(--primary-hover); }
+    .banner {
+      margin-top: 12px; padding: 11px 14px; border-radius: 9px; font-size: 13.5px;
+    }
+    .banner-success { background: var(--success-soft); border: 1px solid #a7f3d0; color: #065f46; }
+    .banner-error { background: var(--danger-soft); border: 1px solid #fecaca; color: #991b1b; }
+    .hidden { display: none; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 9px 10px; border-bottom: 1px solid var(--border); text-align: left; }
+    th { background: var(--surface-alt); font-weight: 600; }
+    .badge {
+      display: inline-block; padding: 2px 8px; border-radius: 999px;
+      background: var(--primary-soft); color: var(--primary); font-size: 11.5px; font-weight: 600;
+    }
+    code { background: var(--surface-alt); padding: 2px 6px; border-radius: 5px; font-size: 12.5px; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon">W</div>
+      <div>
+        <h1>GitHub Cloud Web Scraper</h1>
+        <p>Easy browser interface for launching automated Playwright scrapes on GitHub Actions</p>
+      </div>
+    </div>
+    <a href="https://github.com/CodeCraftSolution006/web-scrape" target="_blank" rel="noopener noreferrer" style="font-size:13px; color:var(--primary); font-weight:600; text-decoration:none;">View Repository &rarr;</a>
+  </header>
+
+  <main class="container">
+    <section class="card">
+      <h2>1. Connect Your GitHub Repository</h2>
+      <p class="hint">Your token stays strictly in browser memory for this page session and is only sent directly to GitHub's official REST API.</p>
+      <div class="grid-2">
+        <div>
+          <label class="field-label" for="repoInput">GitHub Repository (owner/repo)</label>
+          <input id="repoInput" type="text" value="CodeCraftSolution006/web-scrape" />
+        </div>
+        <div>
+          <label class="field-label" for="tokenInput">GitHub Personal Access Token</label>
+          <input id="tokenInput" type="password" placeholder="ghp_... or github_pat_..." />
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>2. Website URLs &amp; Scraping Settings</h2>
+      <p class="hint">Enter one or more website URLs below (leave empty to use <code>urls.txt</code> from the repository).</p>
+      <label class="field-label" for="urlsInput">Target Website URL(s)</label>
+      <textarea id="urlsInput" placeholder="https://example.com&#10;https://example.org/docs"></textarea>
+
+      <div class="grid-3" style="margin-top:14px;">
+        <div>
+          <label class="field-label" for="strategyInput">Extraction Strategy</label>
+          <select id="strategyInput">
+            <option value="deep" selected>Deep Scrape (Extract everything + internal pages)</option>
+            <option value="single">Target Pages + Pagination Only</option>
+          </select>
+        </div>
+        <div>
+          <label class="field-label" for="maxPagesInput">Maximum Pages</label>
+          <input id="maxPagesInput" type="number" min="1" value="100" />
+        </div>
+        <div>
+          <label class="field-label" for="maxDepthInput">Max Crawl Depth</label>
+          <input id="maxDepthInput" type="number" min="0" value="3" />
+        </div>
+      </div>
+
+      <div class="grid-3" style="margin-top:14px;">
+        <div>
+          <label class="field-label" for="paginationInput">Pagination Mode</label>
+          <select id="paginationInput">
+            <option value="auto" selected>Auto-detect Next / Page links</option>
+            <option value="selector">Custom CSS selector only</option>
+            <option value="off">Off</option>
+          </select>
+        </div>
+        <div>
+          <label class="field-label" for="nextSelectorInput">Next Page Selector (optional)</label>
+          <input id="nextSelectorInput" type="text" placeholder="e.g. a.next" />
+        </div>
+        <div>
+          <label class="field-label" for="sessionIdInput">Resume Session ID</label>
+          <input id="sessionIdInput" type="text" value="default" />
+        </div>
+      </div>
+
+      <div class="checks">
+        <label class="check-item"><input id="robotsCheck" type="checkbox" checked /> Respect robots.txt</label>
+        <label class="check-item"><input id="htmlCheck" type="checkbox" checked /> Save HTML</label>
+        <label class="check-item"><input id="shotsCheck" type="checkbox" checked /> Save Screenshots</label>
+        <label class="check-item"><input id="resumeCheck" type="checkbox" checked /> Resume previous progress</label>
+      </div>
+
+      <div id="statusBanner" class="hidden banner"></div>
+
+      <div class="btn-row">
+        <button id="launchBtn" class="btn btn-primary" type="button">Launch Cloud Scrape</button>
+        <button id="refreshBtn" class="btn" type="button">Refresh Runs</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>3. Cloud Runs &amp; Downloadable Results</h2>
+      <p class="hint">Click <strong>Open Run &amp; Artifacts</strong> on a completed job to download CSV, JSON, HTML, and PNG screenshots.</p>
+      <div id="runsList">Click <strong>Refresh Runs</strong> to load workflow history.</div>
+    </section>
+
+    <section class="card">
+      <h2>Prefer Running Locally?</h2>
+      <p class="hint" style="margin-bottom:0;">
+        Clone the repository, install dependencies (<code>pip install -r requirements.txt && playwright install chromium</code>), and run <code>python app.py</code> (or double-click <code>Start Scraper UI.bat</code> on Windows) to use the full local dashboard with live text, table, link, image, and screenshot previews.
+      </p>
+    </section>
+  </main>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function showMsg(kind, text) {
+      const el = $("statusBanner");
+      el.className = `banner banner-${kind}`;
+      el.textContent = text;
+      el.classList.remove("hidden");
+    }
+
+    async function loadRuns() {
+      const repo = $("repoInput").value.trim();
+      const token = $("tokenInput").value.trim();
+      const headers = { Accept: "application/vnd.github+json" };
+      if (token) headers.Authorization = `Bearer ${token}`;
+
+      const box = $("runsList");
+      box.textContent = "Loading runs...";
+      try {
+        const res = await fetch(`https://api.github.com/repos/${repo}/actions/runs?per_page=10`, { headers });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || `GitHub API error (${res.status})`);
+        const runs = data.workflow_runs || [];
+        if (!runs.length) {
+          box.textContent = "No workflow runs found yet.";
+          return;
+        }
+        const rows = runs
+          .map(
+            (r) => `
+              <tr>
+                <td>#${r.run_number}</td>
+                <td><span class="badge">${escapeHtml(r.event)}</span></td>
+                <td><strong>${escapeHtml(r.status)}</strong> / ${escapeHtml(r.conclusion || "running")}</td>
+                <td>${escapeHtml(new Date(r.created_at).toLocaleString())}</td>
+                <td><a href="${escapeHtml(r.html_url)}" target="_blank" rel="noopener noreferrer">Open Run &amp; Artifacts</a></td>
+              </tr>`
+          )
+          .join("");
+        box.innerHTML = `
+          <table>
+            <thead><tr><th>Run</th><th>Trigger</th><th>Status</th><th>Started</th><th>Downloads</th></tr></thead>
+            <tbody>${rows}</tbody>
+          </table>
+        `;
+      } catch (err) {
+        box.innerHTML = `<div class="banner banner-error">${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    $("refreshBtn").addEventListener("click", loadRuns);
+
+    $("launchBtn").addEventListener("click", async () => {
+      $("statusBanner").classList.add("hidden");
+      const repo = $("repoInput").value.trim();
+      const token = $("tokenInput").value.trim();
+      if (!repo || !token) {
+        showMsg("error", "Please enter both your GitHub repository (owner/repo) and Personal Access Token.");
+        return;
+      }
+
+      const rawUrls = $("urlsInput").value
+        .split(/[\s,]+/)
+        .map((s) => s.trim())
+        .filter(Boolean)
+        .join(" ");
+
+      try {
+        const res = await fetch(`https://api.github.com/repos/${repo}/actions/workflows/scraper.yml/dispatches`, {
+          method: "POST",
+          headers: {
+            Accept: "application/vnd.github+json",
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            ref: "main",
+            inputs: {
+              urls: rawUrls,
+              strategy: $("strategyInput").value,
+              max_pages: String($("maxPagesInput").value || "100"),
+              max_depth: String($("maxDepthInput").value || "3"),
+              pagination_mode: $("paginationInput").value,
+              next_selector: $("nextSelectorInput").value.trim(),
+              respect_robots: $("robotsCheck").checked,
+              save_html: $("htmlCheck").checked,
+              save_screenshots: $("shotsCheck").checked,
+              resume: $("resumeCheck").checked,
+              session_id: $("sessionIdInput").value.trim() || "default",
+            },
+          }),
+        });
+        if (!res.ok) {
+          const data = await res.json().catch(() => ({}));
+          throw new Error(data.message || `Failed to trigger workflow (${res.status})`);
+        }
+        showMsg("success", "Cloud scrape triggered! Refreshing runs list...");
+        setTimeout(loadRuns, 2000);
+      } catch (err) {
+        showMsg("error", err.message);
+      }
+    });
+
+    loadRuns();
+  </script>
+</body>
+</html>

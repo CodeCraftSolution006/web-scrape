@@ -24,9 +24,16 @@ github-web-scraper/
 │   ├── main.py                # CLI runner & resumable crawl orchestrator
 │   ├── pagination.py          # Auto/selector pagination, scroll lazy-load, Load More clicks
 │   ├── robots.py              # robots.txt and Crawl-delay compliance checker
-│   └── state.py               # Persistent queue, visited URLs, content hashes & checkpoints
-├── tests/                     # Unit and Playwright end-to-end tests
+│   ├── state.py               # Persistent queue, visited URLs, content hashes & checkpoints
+│   ├── ui.py                  # Zero-dependency Web UI server & background job API
+│   └── static/
+│       └── index.html         # Web Scraper Studio UI (local runner + GitHub Cloud tab)
+├── docs/
+│   └── index.html             # Standalone GitHub Pages cloud launcher UI
+├── tests/                     # Unit, API, and Playwright end-to-end tests
 ├── output/                    # Generated outputs (uploaded as GitHub Artifacts)
+├── app.py                     # One-command Web UI launcher (`python app.py`)
+├── Start Scraper UI.bat       # Windows double-click Web UI launcher
 ├── urls.txt                   # Default seed URLs (one URL per line)
 ├── requirements.txt           # Python dependencies
 └── README.md
@@ -48,6 +55,32 @@ The default configuration uses **Deep Website Scraping (`--strategy deep`) + Ext
   - Images (`src`, lazy `data-src`/`srcset`, `alt`, `title`, dimensions)
   - Tables (headers, caption, and rows)
   - Raw rendered `.html` snapshots and full-page `.png` screenshots
+
+---
+
+## User-Friendly Web Interface (Recommended for Non-Technical Users)
+
+### Option 1: Local Web Dashboard (`Web Scraper Studio`)
+
+Launch the graphical browser interface with one command (or double-click `Start Scraper UI.bat` on Windows):
+
+```bash
+pip install -r requirements.txt
+playwright install chromium
+python app.py
+```
+
+This opens **Web Scraper Studio** in your browser (`http://127.0.0.1:8080`), where anyone can:
+- Paste one or multiple URLs without editing config files
+- Choose **Deep Website Scrape** or **Target Pages + Pagination Only**
+- Watch live progress, pause/stop gracefully, and resume later
+- Search and inspect extracted **text**, **tables**, **links**, **images**, **screenshots**, and **HTML snapshots**
+- Download individual CSV/JSON files or **Download All (ZIP)** in one click
+- Trigger cloud runs on **GitHub Actions** from the **Run on GitHub Cloud** tab
+
+### Option 2: GitHub Pages Cloud UI (`docs/index.html`)
+
+In your GitHub repository under **Settings -> Pages**, set **Source** to **Deploy from a branch** (`main`, `/docs` folder). GitHub will host `docs/index.html` as a public web interface where users can trigger and monitor cloud scrapes on GitHub Actions from any browser.
 
 ---
 
